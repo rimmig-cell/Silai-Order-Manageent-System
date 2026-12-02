@@ -1,0 +1,23 @@
+import { loadCustomerChat } from "@/features/quotations/queries";
+import { getSession } from "@/server/auth/session";
+
+const NO_STORE = { "Cache-Control": "no-store" } as const;
+
+/**
+ * Live-update endpoint for the Customer Portal chat. The chat polls it every few seconds.
+ * Returns ONLY the signed-in customer's own approved quotations; anyone else gets 401.
+ */
+export async function GET() {
+  const user = await getSession();
+  if (!user || user.role !== "customer" || !user.customerId) {
+    return Response.json({ error: "Unauthorized" }, { status: 401, headers: NO_STORE });
+  }
+
+  try {
+    const { quotations, orders } = await loadCustomerChat(user);
+    return Response.json({ quotations, orders }, { headers: NO_STORE });
+  } catch (error) {
+    console.error("customer chat refresh failed:", error instanceof Error ? error.message : error);
+    return Response.json({ error: "Unavailable" }, { status: 500, headers: NO_STORE });
+  }
+}
