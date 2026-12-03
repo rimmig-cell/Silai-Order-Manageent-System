@@ -45,8 +45,8 @@ describe("buildInitialChat with messages", () => {
     firstName: "Salem",
     customerName: "Liwa Farm",
     now: "10:30",
-    dayLabel: "Today",
-    greeting: "Good morning",
+    dayLabel: "اليوم",
+    greeting: "صباح الخير",
   };
 
   it("includes earlier messages when there are no quotations", () => {

@@ -1,3 +1,5 @@
+import type { Paged } from "@/lib/pagination";
+import { queryPage } from "@/server/db/paginate";
 import "server-only";
 
 import { connection } from "next/server";
@@ -11,20 +13,20 @@ import {
 import { orderIdSchema } from "@/features/orders/schemas";
 import type { OrderDetail, OrderListItem } from "@/features/orders/types";
 import { requireRole } from "@/server/auth/session";
-import { query } from "@/server/db/client";
 
-/** Customer: this customer's own sales orders (never drafts, never anyone else's). */
-export async function listCustomerOrders(): Promise<OrderListItem[]> {
+/** Customer: one page of their own sales orders (never drafts, never anyone else's). */
+export async function listCustomerOrders(page: number): Promise<Paged<OrderListItem>> {
   const user = await requireRole("customer");
   await connection();
-  if (!user.customerId) return [];
-  const result = await query<Parameters<typeof toOrderListItem>[0]>(
+  const { rows, info } = await queryPage<Parameters<typeof toOrderListItem>[0]>(
     `SELECT ${ORDER_LIST_SELECT} ${ORDER_LIST_FROM}
       WHERE so.customer_id = $1 AND so.status <> 'draft'
-      ORDER BY so.created_at DESC`,
-    [user.customerId],
+      ORDER BY so.created_at DESC, so.number DESC`,
+    // A login without a customer record matches nothing.
+    [user.customerId ?? null],
+    page,
   );
-  return result.rows.map((row) => toOrderListItem(row, "customer"));
+  return { items: rows.map((row) => toOrderListItem(row, "customer")), info };
 }
 
 /** Customer: one of their own orders without cost, margin or staff details (null otherwise). */

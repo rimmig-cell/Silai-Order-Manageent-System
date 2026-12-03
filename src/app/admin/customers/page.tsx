@@ -1,3 +1,5 @@
+import { Pagination } from "@/components/ui/pagination";
+import { parsePage, type SearchParams } from "@/lib/pagination";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -9,12 +11,18 @@ import { listCustomers } from "@/features/customers/queries";
 
 export const metadata: Metadata = { title: "Customers | Silal Sales-to-Cash" };
 
-async function CustomersList() {
-  const customers = await listCustomers();
-  return <CustomersTable customers={customers} manageable />;
+async function CustomersList({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const query = await searchParams;
+  const { items, info } = await listCustomers(parsePage(query.page));
+  return (
+    <>
+      <CustomersTable customers={items} manageable />
+      <Pagination info={info} pathname="/admin/customers" searchParams={query} label="Customers" />
+    </>
+  );
 }
 
-export default function AdminCustomersPage() {
+export default function AdminCustomersPage(props: PageProps<"/admin/customers">) {
   return (
     <>
       <PageHeader
@@ -27,7 +35,7 @@ export default function AdminCustomersPage() {
         }
       />
       <Suspense fallback={<p className="text-muted-foreground text-sm">Loading customers…</p>}>
-        <CustomersList />
+        <CustomersList searchParams={props.searchParams} />
       </Suspense>
     </>
   );

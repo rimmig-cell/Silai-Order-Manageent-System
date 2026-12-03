@@ -5,7 +5,8 @@ export type LeadListItem = {
   id: string;
   number: string;
   name: string;
-  contactPerson: string;
+  /** Only on older leads: no longer collected. */
+  contactPerson: string | null;
   phone: string;
   emirate: string;
   source: LeadSource;

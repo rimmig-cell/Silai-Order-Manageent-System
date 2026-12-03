@@ -1,5 +1,6 @@
 "use client";
 
+import { ClipboardList, Phone, Sprout, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useActionState } from "react";
 
@@ -13,8 +14,43 @@ import { createLeadAction } from "@/features/leads/actions";
 import { LEAD_SOURCES, LEAD_SOURCE_LABELS } from "@/features/leads/constants";
 import { initialActionState } from "@/types/action-state";
 
-const FIELDSET = "bg-card shadow-soft grid gap-4 rounded-2xl border p-6 sm:grid-cols-2";
-const LEGEND = "text-navy bg-card -mb-1 px-2 text-sm font-semibold";
+/** One titled card of the form. */
+function Section({
+  id,
+  icon: Icon,
+  title,
+  description,
+  children,
+}: {
+  id: string;
+  icon: LucideIcon;
+  title: string;
+  description: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section
+      aria-labelledby={`${id}-heading`}
+      className="bg-card shadow-soft overflow-hidden rounded-2xl border"
+    >
+      <div className="bg-muted/40 flex items-center gap-3.5 border-b px-5 py-4 sm:px-6">
+        <span
+          aria-hidden
+          className="bg-navy flex size-10 shrink-0 items-center justify-center rounded-xl text-white"
+        >
+          <Icon className="size-5" />
+        </span>
+        <div className="leading-tight">
+          <h2 id={`${id}-heading`} className="text-navy text-base font-semibold">
+            {title}
+          </h2>
+          <p className="text-muted-foreground mt-0.5 text-sm">{description}</p>
+        </div>
+      </div>
+      <div className="grid gap-x-5 gap-y-5 p-5 sm:grid-cols-2 sm:p-6">{children}</div>
+    </section>
+  );
+}
 
 export function LeadForm() {
   const [state, formAction, pending] = useActionState(createLeadAction, initialActionState);
@@ -31,7 +67,7 @@ export function LeadForm() {
   const selectKey = (name: string) => `${name}-${values[name] ?? ""}`;
 
   return (
-    <form action={formAction} className="grid max-w-3xl gap-5" noValidate>
+    <form action={formAction} className="grid gap-5" noValidate>
       {state.status === "error" && state.message ? (
         <p
           role="alert"
@@ -41,12 +77,12 @@ export function LeadForm() {
         </p>
       ) : null}
 
-      <p className="text-muted-foreground text-sm">
-        Fields marked <span className="text-destructive">*</span> are required.
-      </p>
-
-      <fieldset className={FIELDSET}>
-        <legend className={LEGEND}>Lead information</legend>
+      <Section
+        id="lead-information"
+        icon={ClipboardList}
+        title="Lead information"
+        description="Who the prospect is and how they reached us."
+      >
         <FormField id="source" label="Lead source" required error={errors.source?.[0]}>
           <NativeSelect key={selectKey("source")} {...select("source")}>
             <option value="" disabled>
@@ -86,18 +122,14 @@ export function LeadForm() {
             <Input {...field("name")} maxLength={120} required />
           </FormField>
         </div>
-      </fieldset>
+      </Section>
 
-      <fieldset className={FIELDSET}>
-        <legend className={LEGEND}>Contact</legend>
-        <FormField
-          id="contactPerson"
-          label="Contact person"
-          required
-          error={errors.contactPerson?.[0]}
-        >
-          <Input {...field("contactPerson")} maxLength={120} required />
-        </FormField>
+      <Section
+        id="lead-contact"
+        icon={Phone}
+        title="Contact details"
+        description="Used to reach the prospect and to detect duplicates."
+      >
         <FormField
           id="phone"
           label="Phone"
@@ -113,13 +145,17 @@ export function LeadForm() {
             required
           />
         </FormField>
-        <FormField id="email" label="Email" error={errors.email?.[0]}>
-          <Input {...field("email")} type="email" autoComplete="off" maxLength={200} />
+        <FormField id="email" label="Email" error={errors.email?.[0]} hint="Optional">
+          <Input {...field("email", "Optional")} type="email" autoComplete="off" maxLength={200} />
         </FormField>
-      </fieldset>
+      </Section>
 
-      <fieldset className={FIELDSET}>
-        <legend className={LEGEND}>Farm details</legend>
+      <Section
+        id="lead-farm"
+        icon={Sprout}
+        title="Farm details"
+        description="Where they are and what they grow."
+      >
         <FormField id="farmName" label="Farm name" error={errors.farmName?.[0]}>
           <Input {...field("farmName")} maxLength={120} />
         </FormField>
@@ -148,18 +184,23 @@ export function LeadForm() {
         </div>
         <div className="sm:col-span-2">
           <FormField id="notes" label="Notes" error={errors.notes?.[0]}>
-            <Textarea {...field("notes")} rows={3} maxLength={1000} />
+            <Textarea {...field("notes")} rows={4} maxLength={1000} />
           </FormField>
         </div>
-      </fieldset>
+      </Section>
 
-      <div className="flex gap-3">
-        <Button type="submit" size="lg" disabled={pending}>
-          {pending ? "Checking and saving…" : "Create lead"}
-        </Button>
-        <Link href="/user/leads" className={buttonVariants({ variant: "outline", size: "lg" })}>
-          Cancel
-        </Link>
+      <div className="bg-card shadow-soft sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-5 py-4">
+        <p className="text-muted-foreground text-sm">
+          Fields marked <span className="text-destructive">*</span> are required.
+        </p>
+        <div className="flex gap-3">
+          <Link href="/user/leads" className={buttonVariants({ variant: "outline", size: "lg" })}>
+            Cancel
+          </Link>
+          <Button type="submit" size="lg" disabled={pending}>
+            {pending ? "Checking and saving…" : "Create lead"}
+          </Button>
+        </div>
       </div>
     </form>
   );

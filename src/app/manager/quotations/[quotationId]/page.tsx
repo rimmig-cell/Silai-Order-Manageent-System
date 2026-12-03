@@ -1,3 +1,4 @@
+import type { SearchParams } from "@/lib/pagination";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -11,8 +12,14 @@ import { getQuotationForReview } from "@/features/quotations/queries";
 
 export const metadata: Metadata = { title: "Review quotation | Silal Sales-to-Cash" };
 
-async function ReviewQuotation({ params }: { params: Promise<{ quotationId: string }> }) {
-  const { quotationId } = await params;
+async function ReviewQuotation({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ quotationId: string }>;
+  searchParams: Promise<SearchParams>;
+}) {
+  const [{ quotationId }, query] = await Promise.all([params, searchParams]);
   const quotation = await getQuotationForReview(quotationId);
   if (!quotation) notFound();
 
@@ -26,7 +33,11 @@ async function ReviewQuotation({ params }: { params: Promise<{ quotationId: stri
           </Link>
         }
       />
-      <QuotationSummary quotation={quotation} orderHrefBase="/manager/orders" />
+      <QuotationSummary
+        quotation={quotation}
+        orderHrefBase="/manager/orders"
+        paging={{ pathname: `/manager/quotations/${quotation.id}`, searchParams: query }}
+      />
       {quotation.status === "submitted" ? (
         <div className="mt-6">
           <DecisionForm quotationId={quotation.id} isExpired={quotation.isExpired} />
@@ -41,7 +52,7 @@ export default function ManagerQuotationPage(
 ) {
   return (
     <Suspense fallback={<p className="text-muted-foreground text-sm">Loading…</p>}>
-      <ReviewQuotation params={props.params} />
+      <ReviewQuotation params={props.params} searchParams={props.searchParams} />
     </Suspense>
   );
 }

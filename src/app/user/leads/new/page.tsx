@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -12,17 +13,15 @@ export default function NewLeadPage() {
     <>
       <Link
         href="/user/leads"
-        className="text-muted-foreground hover:text-primary mb-4 inline-block text-sm"
+        className="text-muted-foreground hover:text-primary mb-4 inline-flex items-center gap-1.5 text-sm font-medium"
       >
-        ← All leads
+        <ArrowLeft className="size-4" aria-hidden /> All leads
       </Link>
-      <PageHeader
-        title="New lead"
-        description="Record a prospective customer. Phone, email and name are checked against existing customers and open leads."
-      />
+      <PageHeader title="New lead" description="Record a prospective customer." />
       <div className="mb-8">
         <LeadPath status="new" />
       </div>
+
       <LeadForm />
     </>
   );

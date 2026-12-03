@@ -83,6 +83,10 @@ for them and only moves to the next quotation after an answer. A rejection asks 
 reason, and the assistant confirms what was recorded. Earlier answers appear as history.
 "All quotations" is a plain list view and each card links to a full details page.
 
+**Arabic.** The customer's chat screen (only) is in Arabic and laid out right-to-left, so the
+buttons named above appear in Arabic. Customer and product names, units and typed messages are
+shown as stored. The text lives in `chat-script.ts`, `customer-chat.tsx` and `chat-arabic.ts`.
+
 **Live updates.** The chat checks `GET /api/customer/chat` every 4 seconds while the tab is
 visible, so it follows what happens elsewhere without a refresh:
 
@@ -109,15 +113,23 @@ from **Products** to see current, old and new selling prices (read-only, never c
 the same, including cost, below the product edit form. History starts when migration 014 runs:
 existing products get their then-current prices as the opening entry.
 
-**Quotation progress (User portal only).** Opening a quotation shows a five-stage tracker at the
-top: **Quotation preparation → Manager approval → Customer acceptance → Sales order approval →
-Payment**, with the current stage, completion dates and the next step. Rejected, declined and
-expired quotations show where they stopped; a rejected or failed payment shows "Action needed".
+**Quotation path (User portal only).** Opening a quotation shows the deal summary (value, owner,
+delivery, time open or time to cash) and a path: **New → Qualified → Quoting → Customer review →
+Order and payment → Won**, with times (UAE) and the current stage. Rejected, declined and expired
+quotations show where they stopped. New and Qualified times come from the lead for a customer's
+first quotation; otherwise they read "Existing customer". Under it, **Fulfilment** tracks payment
+confirmation only: booking, tax invoice, seedling production and delivery are shown as not tracked
+yet. Below are the status banner, commercials, details and the live chat. Cost and margin are
+never shown.
 
-**Customer history and chat (User portal).** In **Customers**, a sales user opens a customer to see
-their profile, the quotations the user prepared for them and the customer's order history
-(read-only, never cost or margin). **Chat with customer** opens the same WhatsApp-style screen the
-customer uses. Messages are stored in the `customer_messages` table (migration 012), one thread per
+**Customer profile and chat (User portal).** In **Customers**, a sales user opens a customer to see
+a profile with tabs: **Overview** (key figures, spend by quarter, product mix, recent deals, contact,
+farm and the chat), **Deals**, **Orders and payments**, **Conversations**, **Documents** and
+**Activity**. Deals, documents and win rate cover only the user's own quotations; orders and spend
+cover all of the customer's orders. Cost and margin are never shown. **New deal** starts a quotation
+with the customer already selected. The chat is built into the customer overview and the quotation
+page, in WhatsApp's colours (`--color-wa-*` in `globals.css`, also used by the customer's own chat).
+Messages are stored in the `customer_messages` table (migration 012), one thread per
 customer. The customer sees the sales team's messages in their own chat as soon as they sign in
 (or within 4 seconds if already open) and can reply from the message box at the bottom; the user
 sees replies live through `GET /api/user/customers/[customerId]/messages`, which is only served to
@@ -134,6 +146,15 @@ sales users. A customer can only ever read and write their own thread.
   always possible.
 - `quotations.sales_order_eligible` is a database-generated flag: true only when the quotation is
   approved by a manager **and** accepted by the customer. Sales order creation itself is not built.
+
+## Tables and pagination
+
+Every table in all four portals shows 10 rows a page (`PAGE_SIZE` in `src/lib/pagination.ts`). The
+page number is in the URL (`?page=2`), so links work without JavaScript and can be bookmarked; a
+page with two tables numbers them separately (for example `?pending=2` and `?decided=3`). Main lists
+are paged in PostgreSQL (`src/server/db/paginate.ts`). Line items, order payments, price history and
+the customer profile tables are paged after loading, because their totals need every row; the line
+item controls appear only when a document has more than 10 lines. Dropdowns still list everything.
 
 ## Sales orders and payments
 

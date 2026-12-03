@@ -1,3 +1,5 @@
+import { Pagination, type PagingContext } from "@/components/ui/pagination";
+import { paginate, parsePage } from "@/lib/pagination";
 import { Pill } from "@/components/ui/pill";
 import {
   Table,
@@ -17,7 +19,11 @@ import { LOW_MARGIN_BPS, VAT_PERCENT, formatMargin } from "@/lib/pricing";
  * A sales order: header, items, totals and (for the Manager only) cost and gross margin.
  * Cost and margin are only rendered when the loader returned them.
  */
-export function OrderSummary({ order }: { order: OrderDetail }) {
+export function OrderSummary({ order, paging }: { order: OrderDetail; paging?: PagingContext }) {
+  // Totals always cover every line; only the table is paged.
+  const lines = paging
+    ? paginate(order.items, parsePage(paging.searchParams.items))
+    : paginate(order.items, 1, Math.max(1, order.items.length));
   const showCost = order.costTotalFils !== null && order.grossMarginBps !== null;
 
   return (
@@ -66,47 +72,58 @@ export function OrderSummary({ order }: { order: OrderDetail }) {
         ) : null}
       </dl>
 
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead scope="col">Product</TableHead>
-            <TableHead scope="col">Unit</TableHead>
-            <TableHead scope="col" className="text-right">
-              Qty
-            </TableHead>
-            <TableHead scope="col" className="text-right">
-              Unit price
-            </TableHead>
-            {showCost ? (
+      <div>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">Product</TableHead>
+              <TableHead scope="col">Unit</TableHead>
               <TableHead scope="col" className="text-right">
-                Unit cost
+                Qty
               </TableHead>
-            ) : null}
-            <TableHead scope="col" className="text-right">
-              Line total
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {order.items.map((item) => (
-            <TableRow key={item.id}>
-              <TableCell>
-                <span className="font-medium">{item.name}</span>{" "}
-                <span className="text-muted-foreground font-mono text-xs">{item.sku}</span>
-              </TableCell>
-              <TableCell>{item.unit}</TableCell>
-              <TableCell className="text-right">{item.quantity}</TableCell>
-              <TableCell className="text-right">{formatAED(item.unitPriceFils)}</TableCell>
+              <TableHead scope="col" className="text-right">
+                Unit price
+              </TableHead>
               {showCost ? (
-                <TableCell className="text-right">
-                  {item.unitCostFils === null ? "—" : formatAED(item.unitCostFils)}
-                </TableCell>
+                <TableHead scope="col" className="text-right">
+                  Unit cost
+                </TableHead>
               ) : null}
-              <TableCell className="text-right">{formatAED(item.lineTotalFils)}</TableCell>
+              <TableHead scope="col" className="text-right">
+                Line total
+              </TableHead>
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+          </TableHeader>
+          <TableBody>
+            {lines.items.map((item) => (
+              <TableRow key={item.id}>
+                <TableCell>
+                  <span className="font-medium">{item.name}</span>{" "}
+                  <span className="text-muted-foreground font-mono text-xs">{item.sku}</span>
+                </TableCell>
+                <TableCell>{item.unit}</TableCell>
+                <TableCell className="text-right">{item.quantity}</TableCell>
+                <TableCell className="text-right">{formatAED(item.unitPriceFils)}</TableCell>
+                {showCost ? (
+                  <TableCell className="text-right">
+                    {item.unitCostFils === null ? "—" : formatAED(item.unitCostFils)}
+                  </TableCell>
+                ) : null}
+                <TableCell className="text-right">{formatAED(item.lineTotalFils)}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+        {paging ? (
+          <Pagination
+            {...paging}
+            info={lines.info}
+            param="items"
+            label="Line items"
+            hideWhenSingle
+          />
+        ) : null}
+      </div>
 
       <div className="grid gap-6 sm:grid-cols-2">
         {showCost ? (

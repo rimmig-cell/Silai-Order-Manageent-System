@@ -8,7 +8,6 @@ const valid = {
   source: "referral",
   customerType: "contracted_farmer",
   name: "Madinat Zayed Farms",
-  contactPerson: "Khalid Al Mazrouei",
   phone: "+971 50 765 4321",
   email: " Khalid@Example.FARM ",
   farmName: "",
@@ -32,17 +31,15 @@ describe("leadSchema", () => {
     expect(parsed.notes).toBeNull();
   });
 
-  it("requires source, type, name, contact person, phone and emirate", () => {
+  it("requires source, type, name, phone and emirate", () => {
     const errors = errorsFor({
       source: "",
       customerType: "",
       name: "",
-      contactPerson: "",
       phone: "",
       emirate: "",
     });
     expect(Object.keys(errors).sort()).toEqual([
-      "contactPerson",
       "customerType",
       "emirate",
       "name",
@@ -53,7 +50,7 @@ describe("leadSchema", () => {
 
   it("rejects names without letters", () => {
     expect(errorsFor({ name: "12345" })).toHaveProperty("name");
-    expect(errorsFor({ contactPerson: "---" })).toHaveProperty("contactPerson");
+    expect(errorsFor({ name: "---" })).toHaveProperty("name");
   });
 
   it.each(["abc", "123", "0000000000", "11111111", "+971 50 765 43x1"])(

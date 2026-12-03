@@ -1,7 +1,8 @@
+import type { Paged } from "@/lib/pagination";
+import { queryPage } from "@/server/db/paginate";
 import "server-only";
 
 import { connection } from "next/server";
-import { z } from "zod";
 
 import {
   CUSTOMER_RESPONSES,
@@ -189,31 +190,17 @@ async function loadDetail(
   };
 }
 
-/** User: the signed-in user's own quotations, newest first. */
-export async function listMyQuotations(): Promise<QuotationListItem[]> {
+/** User: one page of the signed-in user's own quotations, newest first. */
+export async function listMyQuotations(page: number): Promise<Paged<QuotationListItem>> {
   const user = await requireRole("user");
   await connection();
-  const result = await query<ListRow>(
-    `SELECT ${LIST_SELECT} ${LIST_FROM} WHERE q.created_by = $1 ORDER BY q.created_at DESC`,
+  const { rows, info } = await queryPage<ListRow>(
+    `SELECT ${LIST_SELECT} ${LIST_FROM} WHERE q.created_by = $1
+      ORDER BY q.created_at DESC, q.number DESC`,
     [user.id],
+    page,
   );
-  return result.rows.map(toListItem);
-}
-
-/** User: the signed-in user's own quotations for one customer, newest first. */
-export async function listMyQuotationsForCustomer(
-  customerId: string,
-): Promise<QuotationListItem[]> {
-  const user = await requireRole("user");
-  await connection();
-  if (!z.uuid().safeParse(customerId).success) return [];
-  const result = await query<ListRow>(
-    `SELECT ${LIST_SELECT} ${LIST_FROM}
-      WHERE q.created_by = $1 AND q.customer_id = $2
-      ORDER BY q.created_at DESC`,
-    [user.id, customerId],
-  );
-  return result.rows.map(toListItem);
+  return { items: rows.map(toListItem), info };
 }
 
 /** User: one of the signed-in user's own quotations (null if missing or owned by someone else). */
@@ -302,18 +289,23 @@ export async function getMyQuotationProgress(id: string): Promise<QuotationProgr
   });
 }
 
-/** Manager: submitted and decided quotations (never drafts). Pending first, newest on top. */
-export async function listQuotationsForReview(): Promise<QuotationListItem[]> {
+/** Manager: one page of quotations awaiting review or decided (never drafts), newest first. */
+export async function listQuotationsForReview(
+  group: "pending" | "decided",
+  page: number,
+): Promise<Paged<QuotationListItem>> {
   await requireRole("manager");
   await connection();
-  const result = await query<ListRow>(
+  const { rows, info } = await queryPage<ListRow>(
     `SELECT ${LIST_SELECT} ${LIST_FROM}
-      WHERE q.status <> 'draft'
-      ORDER BY (q.status = 'submitted') DESC,
-               CASE WHEN q.status = 'submitted' THEN q.submitted_at END DESC,
-               q.decided_at DESC NULLS LAST`,
+      WHERE q.status <> 'draft' AND (q.status = 'submitted') = $1
+      ORDER BY CASE WHEN q.status = 'submitted' THEN q.submitted_at END DESC,
+               q.decided_at DESC NULLS LAST,
+               q.number DESC`,
+    [group === "pending"],
+    page,
   );
-  return result.rows.map(toListItem);
+  return { items: rows.map(toListItem), info };
 }
 
 /** Manager: one submitted/decided quotation (null for drafts, unknown or malformed ids). */
@@ -345,17 +337,18 @@ async function requireCustomerId() {
   return { user, customerId: user.customerId };
 }
 
-/** Customer: this customer's quotations that a manager has approved. Never anyone else's. */
-export async function listMyCustomerQuotations(): Promise<QuotationListItem[]> {
+/** Customer: one page of their quotations that a manager has approved. Never anyone else's. */
+export async function listMyCustomerQuotations(page: number): Promise<Paged<QuotationListItem>> {
   const { customerId } = await requireCustomerId();
   await connection();
-  const result = await query<ListRow>(
+  const { rows, info } = await queryPage<ListRow>(
     `SELECT ${LIST_SELECT} ${LIST_FROM}
       WHERE q.customer_id = $1 AND q.status = 'approved'
-      ORDER BY (q.customer_response IS NULL) DESC, q.decided_at DESC`,
+      ORDER BY (q.customer_response IS NULL) DESC, q.decided_at DESC, q.number DESC`,
     [customerId],
+    page,
   );
-  return result.rows.map(toListItem);
+  return { items: rows.map(toListItem), info };
 }
 
 /** Customer: one approved quotation belonging to this customer (null otherwise). */
@@ -405,7 +398,7 @@ export async function loadCustomerChat(user: SessionUser): Promise<{
       number: detail.number,
       issueDate: detail.issueDate,
       validUntil: detail.validUntil,
-      deliveryMethodName: detail.deliveryMethodName,
+      deliveryMethod: detail.deliveryMethod,
       items: detail.items.map((item) => ({
         name: item.name,
         unit: item.unit,

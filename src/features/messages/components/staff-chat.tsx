@@ -20,7 +20,7 @@ export function mergeThread(current: ChatMessage[], incoming: ChatMessage[]): Ch
 }
 
 function Tick() {
-  return <CheckCheck className="size-3.5 text-sky-500" aria-label="Sent" />;
+  return <CheckCheck className="text-wa-tick size-3.5" aria-label="Sent" />;
 }
 
 /** The sales user's side of the conversation with one customer. */
@@ -30,7 +30,10 @@ export function StaffChat({
   customerCode,
   myName,
   initialMessages,
+  variant = "page",
 }: {
+  /** "page" fills the chat screen; "panel" sits inside another page. */
+  variant?: "page" | "panel";
   customerId: string;
   customerName: string;
   customerCode: string;
@@ -113,30 +116,37 @@ export function StaffChat({
   return (
     <section
       aria-label={`Chat with ${customerName}`}
-      className="shadow-soft mx-auto flex h-[calc(100dvh-13rem)] min-h-[30rem] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border bg-white"
+      className={cn(
+        "shadow-soft text-wa-text flex w-full min-w-0 flex-col overflow-hidden border bg-white",
+        variant === "page"
+          ? "mx-auto h-[calc(100dvh-13rem)] min-h-[30rem] max-w-2xl rounded-3xl"
+          : "h-[36rem] rounded-2xl",
+      )}
     >
-      <header className="bg-navy flex items-center gap-3 px-4 py-3 text-white">
-        <Link
-          href={`/user/customers/${customerId}`}
-          aria-label="Back to customer"
-          className="flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-white/10"
-        >
-          <ArrowLeft className="size-5" aria-hidden />
-        </Link>
+      <header className="bg-wa-header flex items-center gap-3 px-4 py-3 text-white">
+        {variant === "page" ? (
+          <Link
+            href={`/user/customers/${customerId}`}
+            aria-label="Back to customer"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-white/10"
+          >
+            <ArrowLeft className="size-5" aria-hidden />
+          </Link>
+        ) : null}
         <span
           aria-hidden
-          className="bg-primary flex size-10 shrink-0 items-center justify-center rounded-full font-semibold"
+          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/20 font-semibold"
         >
           {customerName.trim().charAt(0).toUpperCase()}
         </span>
         <div className="min-w-0 flex-1 leading-tight">
           <p className="truncate font-semibold">{customerName}</p>
-          <p className="flex items-center gap-1.5 text-xs text-white/70">
+          <p className="flex items-center gap-1.5 text-xs text-white/90">
             <span
               aria-hidden
               className={cn(
                 "size-2 rounded-full",
-                live ? "bg-emerald-400 motion-safe:animate-pulse" : "bg-amber-400",
+                live ? "bg-wa-out motion-safe:animate-pulse" : "bg-amber-400",
               )}
             />
             {live ? "live · " : "reconnecting… · "}
@@ -150,7 +160,7 @@ export function StaffChat({
         role="log"
         aria-live="polite"
         aria-label="Conversation"
-        className="bg-secondary/60 flex-1 space-y-2.5 overflow-y-auto [background-image:radial-gradient(oklch(0.7_0.03_255/0.22)_1px,transparent_1px)] [background-size:18px_18px] px-3 py-4 sm:px-5"
+        className="bg-wa-wall flex-1 space-y-2.5 overflow-y-auto [background-image:radial-gradient(var(--color-wa-dot)_1px,transparent_1px)] [background-size:18px_18px] px-3 py-4 sm:px-5"
       >
         {messages.length === 0 ? (
           <p className="text-muted-foreground mx-auto max-w-xs rounded-xl bg-white/90 px-4 py-3 text-center text-sm shadow-sm">
@@ -176,14 +186,14 @@ export function StaffChat({
                 <div
                   className={cn(
                     "max-w-[80%] rounded-2xl px-3.5 py-2 text-sm shadow-sm",
-                    mine ? "rounded-tr-sm bg-emerald-100" : "rounded-tl-sm bg-white",
+                    mine ? "bg-wa-out rounded-tr-sm" : "rounded-tl-sm bg-white",
                   )}
                 >
                   {mine && message.senderName !== myName ? (
-                    <p className="text-primary text-xs font-semibold">{message.senderName}</p>
+                    <p className="text-wa-header text-xs font-semibold">{message.senderName}</p>
                   ) : null}
                   {!mine ? (
-                    <p className="text-navy text-xs font-semibold">{message.senderName}</p>
+                    <p className="text-wa-header text-xs font-semibold">{message.senderName}</p>
                   ) : null}
                   <p className="[overflow-wrap:anywhere] whitespace-pre-wrap">{message.body}</p>
                   <span className="text-muted-foreground mt-1 flex items-center justify-end gap-1 text-[10px]">
@@ -208,7 +218,7 @@ export function StaffChat({
           event.preventDefault();
           void send();
         }}
-        className="flex items-center gap-2 border-t bg-stone-100 px-3 py-3"
+        className="bg-wa-bar flex items-center gap-2 border-t px-3 py-3"
       >
         <input
           value={draft}
@@ -223,7 +233,7 @@ export function StaffChat({
           type="submit"
           disabled={sending || draft.trim() === ""}
           aria-label="Send message"
-          className="bg-primary hover:bg-primary/90 focus-visible:ring-ring/50 flex size-10 items-center justify-center rounded-full text-white focus-visible:ring-3 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+          className="bg-wa-send hover:bg-wa-header focus-visible:ring-ring/50 flex size-10 items-center justify-center rounded-full text-white focus-visible:ring-3 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
         >
           <SendHorizontal className="size-5" aria-hidden />
         </button>

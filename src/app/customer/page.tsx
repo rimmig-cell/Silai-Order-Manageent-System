@@ -34,7 +34,7 @@ async function Chat() {
     firstName,
     customerName,
     now,
-    dayLabel: "Today",
+    dayLabel: "اليوم",
     greeting: greetingForHour(hour),
   });
 
@@ -51,10 +51,10 @@ async function Chat() {
         customerName={customerName}
       />
       <noscript>
-        <p className="text-muted-foreground mt-4 text-center text-sm">
-          JavaScript is needed for the chat.{" "}
+        <p lang="ar" dir="rtl" className="text-muted-foreground mt-4 text-center text-sm">
+          تحتاج المحادثة إلى JavaScript.{" "}
           <Link href="/customer/quotations" className="text-primary underline">
-            Open the quotation list instead
+            افتح قائمة عروض الأسعار بدلاً من ذلك
           </Link>
           .
         </p>

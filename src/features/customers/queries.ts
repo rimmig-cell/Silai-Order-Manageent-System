@@ -1,3 +1,5 @@
+import type { Paged } from "@/lib/pagination";
+import { queryPage } from "@/server/db/paginate";
 import "server-only";
 
 import { connection } from "next/server";
@@ -49,15 +51,31 @@ function toCustomer(row: CustomerRow): Customer {
   };
 }
 
-/** Admin: every customer, including inactive ones. */
-export async function listCustomers(): Promise<Customer[]> {
+/** Admin: one page of all customers, including inactive ones. */
+export async function listCustomers(page: number): Promise<Paged<Customer>> {
   await requireRole("admin");
   await connection();
-  const result = await query<CustomerRow>(`SELECT ${COLUMNS} FROM customers ORDER BY name`);
-  return result.rows.map(toCustomer);
+  const { rows, info } = await queryPage<CustomerRow>(
+    `SELECT ${COLUMNS} FROM customers ORDER BY name, code`,
+    [],
+    page,
+  );
+  return { items: rows.map(toCustomer), info };
 }
 
-/** Admin and User (read-only): active customers only. */
+/** User: one page of active customers. */
+export async function listActiveCustomersPage(page: number): Promise<Paged<Customer>> {
+  await requireRole("admin", "user");
+  await connection();
+  const { rows, info } = await queryPage<CustomerRow>(
+    `SELECT ${COLUMNS} FROM customers WHERE is_active ORDER BY name, code`,
+    [],
+    page,
+  );
+  return { items: rows.map(toCustomer), info };
+}
+
+/** Admin and User (read-only): every active customer, for pickers. */
 export async function listActiveCustomers(): Promise<Customer[]> {
   await requireRole("admin", "user");
   await connection();

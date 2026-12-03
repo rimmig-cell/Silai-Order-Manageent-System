@@ -1,3 +1,6 @@
+import { Pagination } from "@/components/ui/pagination";
+import { paginate, parsePage } from "@/lib/pagination";
+import type { SearchParams } from "@/lib/pagination";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -15,11 +18,20 @@ import { LOW_MARGIN_BPS } from "@/lib/pricing";
 
 export const metadata: Metadata = { title: "Review sales order | Silal Sales-to-Cash" };
 
-async function ReviewOrder({ params }: { params: Promise<{ orderId: string }> }) {
-  const { orderId } = await params;
+async function ReviewOrder({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ orderId: string }>;
+  searchParams: Promise<SearchParams>;
+}) {
+  const [{ orderId }, query] = await Promise.all([params, searchParams]);
   const order = await getOrderForReview(orderId);
   if (!order) notFound();
   const payments = await listPaymentsForOrderAsManager(order.id);
+
+  const paging = { pathname: `/manager/orders/${order.id}`, searchParams: query };
+  const attempts = paginate(payments, parsePage(query.payments));
 
   return (
     <div className="grid gap-6">
@@ -31,7 +43,7 @@ async function ReviewOrder({ params }: { params: Promise<{ orderId: string }> })
           </Link>
         }
       />
-      <OrderSummary order={order} />
+      <OrderSummary order={order} paging={paging} />
       {order.status === "pending_approval" ? (
         <OrderDecisionForm
           orderId={order.id}
@@ -43,7 +55,8 @@ async function ReviewOrder({ params }: { params: Promise<{ orderId: string }> })
           <h2 id="order-payments-heading" className="font-display mb-3 text-xl font-semibold">
             Payments
           </h2>
-          <OrderPayments payments={payments} />
+          <OrderPayments payments={attempts.items} />
+          <Pagination {...paging} info={attempts.info} param="payments" label="Payments" />
         </section>
       ) : null}
       <OrderHistory events={order.events} />
@@ -54,7 +67,7 @@ async function ReviewOrder({ params }: { params: Promise<{ orderId: string }> })
 export default function ManagerOrderPage(props: PageProps<"/manager/orders/[orderId]">) {
   return (
     <Suspense fallback={<p className="text-muted-foreground text-sm">Loading…</p>}>
-      <ReviewOrder params={props.params} />
+      <ReviewOrder params={props.params} searchParams={props.searchParams} />
     </Suspense>
   );
 }

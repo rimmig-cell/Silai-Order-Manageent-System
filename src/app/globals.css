@@ -6,6 +6,15 @@
 
 @theme inline {
   --font-heading: var(--font-sans);
+  /* WhatsApp's own palette, used only by the chat screens. */
+  --color-wa-header: #008069;
+  --color-wa-send: #00a884;
+  --color-wa-wall: #efeae2;
+  --color-wa-dot: rgb(84 101 111 / 0.14);
+  --color-wa-out: #d9fdd3;
+  --color-wa-bar: #f0f2f5;
+  --color-wa-text: #111b21;
+  --color-wa-tick: #53bdeb;
   --font-sans: var(--font-sans);
   /* One enterprise typeface everywhere; `font-display` keeps working as a heading style. */
   --font-display: var(--font-sans);

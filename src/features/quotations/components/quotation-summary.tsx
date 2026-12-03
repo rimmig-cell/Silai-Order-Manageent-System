@@ -1,3 +1,5 @@
+import { Pagination, type PagingContext } from "@/components/ui/pagination";
+import { paginate, parsePage } from "@/lib/pagination";
 import { CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 
@@ -25,12 +27,18 @@ export function QuotationSummary({
   quotation,
   viewer = "staff",
   orderHrefBase,
+  paging,
 }: {
+  paging?: PagingContext;
   quotation: QuotationDetail;
   viewer?: "staff" | "customer";
   /** When set, the sales order number links to `${orderHrefBase}/<order id>`. */
   orderHrefBase?: "/manager/orders";
 }) {
+  // Totals always cover every line; only the table is paged.
+  const lines = paging
+    ? paginate(quotation.items, parsePage(paging.searchParams.items))
+    : paginate(quotation.items, 1, Math.max(1, quotation.items.length));
   const decided = quotation.status === "approved" || quotation.status === "rejected";
 
   return (
@@ -159,37 +167,48 @@ export function QuotationSummary({
         ) : null}
       </dl>
 
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead scope="col">Product</TableHead>
-            <TableHead scope="col">Unit</TableHead>
-            <TableHead scope="col" className="text-right">
-              Qty
-            </TableHead>
-            <TableHead scope="col" className="text-right">
-              Unit price
-            </TableHead>
-            <TableHead scope="col" className="text-right">
-              Line total
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {quotation.items.map((item) => (
-            <TableRow key={item.id}>
-              <TableCell>
-                <span className="font-medium">{item.name}</span>{" "}
-                <span className="text-muted-foreground font-mono text-xs">{item.sku}</span>
-              </TableCell>
-              <TableCell>{item.unit}</TableCell>
-              <TableCell className="text-right">{item.quantity}</TableCell>
-              <TableCell className="text-right">{formatAED(item.unitPriceFils)}</TableCell>
-              <TableCell className="text-right">{formatAED(item.lineTotalFils)}</TableCell>
+      <div>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">Product</TableHead>
+              <TableHead scope="col">Unit</TableHead>
+              <TableHead scope="col" className="text-right">
+                Qty
+              </TableHead>
+              <TableHead scope="col" className="text-right">
+                Unit price
+              </TableHead>
+              <TableHead scope="col" className="text-right">
+                Line total
+              </TableHead>
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+          </TableHeader>
+          <TableBody>
+            {lines.items.map((item) => (
+              <TableRow key={item.id}>
+                <TableCell>
+                  <span className="font-medium">{item.name}</span>{" "}
+                  <span className="text-muted-foreground font-mono text-xs">{item.sku}</span>
+                </TableCell>
+                <TableCell>{item.unit}</TableCell>
+                <TableCell className="text-right">{item.quantity}</TableCell>
+                <TableCell className="text-right">{formatAED(item.unitPriceFils)}</TableCell>
+                <TableCell className="text-right">{formatAED(item.lineTotalFils)}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+        {paging ? (
+          <Pagination
+            {...paging}
+            info={lines.info}
+            param="items"
+            label="Line items"
+            hideWhenSingle
+          />
+        ) : null}
+      </div>
 
       <dl className="ml-auto grid w-full max-w-xs gap-1 text-sm">
         <div className="flex justify-between">

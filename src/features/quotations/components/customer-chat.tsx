@@ -8,6 +8,13 @@ import { BrandMark } from "@/components/layout/brand-mark";
 import { MAX_MESSAGE_LENGTH } from "@/features/messages/constants";
 import { sendCustomerMessageAction } from "@/features/messages/actions";
 import type { ChatMessage } from "@/features/messages/types";
+import {
+  DELIVERY_LABELS_AR,
+  arDate,
+  arDateTime,
+  arMoney,
+  systemTextAr,
+} from "@/features/quotations/chat-arabic";
 import { respondInChatAction } from "@/features/quotations/actions";
 import {
   CAUGHT_UP_TEXT,
@@ -23,8 +30,6 @@ import {
   type ChatOrder,
   type ChatQuotation,
 } from "@/features/quotations/chat-script";
-import { formatDate, formatDateTime } from "@/lib/date";
-import { formatAED } from "@/lib/money";
 import { VAT_PERCENT } from "@/lib/pricing";
 import { cn } from "@/lib/utils";
 
@@ -60,7 +65,7 @@ function Time({ value, ticks }: { value: string; ticks?: boolean }) {
   return (
     <span className="text-muted-foreground mt-1 flex items-center justify-end gap-1 text-[10px]">
       {value}
-      {ticks ? <CheckCheck className="size-3.5 text-sky-500" aria-label="Read" /> : null}
+      {ticks ? <CheckCheck className="text-wa-tick size-3.5" aria-label="مقروءة" /> : null}
     </span>
   );
 }
@@ -68,7 +73,7 @@ function Time({ value, ticks }: { value: string; ticks?: boolean }) {
 function BotBubble({ children, time }: { children: React.ReactNode; time: string }) {
   return (
     <div className="flex">
-      <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-white px-3.5 py-2 text-sm shadow-sm">
+      <div className="max-w-[85%] rounded-2xl rounded-ss-sm bg-white px-3.5 py-2 text-sm shadow-sm">
         {children}
         <Time value={time} />
       </div>
@@ -79,46 +84,47 @@ function BotBubble({ children, time }: { children: React.ReactNode; time: string
 function QuoteCard({ quotation, time }: { quotation: ChatQuotation; time: string }) {
   return (
     <div className="flex">
-      <div className="w-full max-w-sm overflow-hidden rounded-2xl rounded-tl-sm bg-white text-sm shadow-sm">
-        <div className="bg-navy flex items-center justify-between gap-3 px-4 py-2.5 text-white">
+      <div className="w-full max-w-sm overflow-hidden rounded-2xl rounded-ss-sm bg-white text-sm shadow-sm">
+        <div className="bg-wa-header flex items-center justify-between gap-3 px-4 py-2.5 text-white">
           <span className="flex items-center gap-2 font-mono text-sm font-semibold">
-            <FileText className="size-4" aria-hidden /> {quotation.number}
+            <FileText className="size-4" aria-hidden /> <bdi>{quotation.number}</bdi>
           </span>
-          <span className="text-[11px] text-white/80">
-            Valid until {formatDate(quotation.validUntil)}
-          </span>
+          <span className="text-[11px] text-white/80">صالح حتى {arDate(quotation.validUntil)}</span>
         </div>
 
         <ul className="divide-y px-4">
           {quotation.items.map((item) => (
             <li key={`${item.name}-${item.unit}`} className="flex justify-between gap-3 py-2.5">
               <span>
-                <span className="block font-medium">{item.name}</span>
+                <span className="block font-medium">
+                  <bdi>{item.name}</bdi>
+                </span>
                 <span className="text-muted-foreground block text-xs">
-                  {item.quantity} × {item.unit} @ {formatAED(item.unitPriceFils)}
+                  {item.quantity} × <bdi>{item.unit}</bdi> · سعر الوحدة{" "}
+                  {arMoney(item.unitPriceFils)}
                 </span>
               </span>
-              <span className="shrink-0 font-medium">{formatAED(item.lineTotalFils)}</span>
+              <span className="shrink-0 font-medium">{arMoney(item.lineTotalFils)}</span>
             </li>
           ))}
         </ul>
 
         <dl className="bg-muted/40 grid gap-1 border-t px-4 py-3 text-xs">
           <div className="flex justify-between">
-            <dt>Subtotal</dt>
-            <dd>{formatAED(quotation.subtotalFils)}</dd>
+            <dt>المجموع الفرعي</dt>
+            <dd>{arMoney(quotation.subtotalFils)}</dd>
           </div>
           <div className="flex justify-between">
-            <dt>{quotation.deliveryMethodName}</dt>
-            <dd>{formatAED(quotation.deliveryChargeFils)}</dd>
+            <dt>{DELIVERY_LABELS_AR[quotation.deliveryMethod]}</dt>
+            <dd>{arMoney(quotation.deliveryChargeFils)}</dd>
           </div>
           <div className="flex justify-between">
-            <dt>VAT ({VAT_PERCENT}%)</dt>
-            <dd>{formatAED(quotation.vatFils)}</dd>
+            <dt>ضريبة القيمة المضافة ({VAT_PERCENT}%)</dt>
+            <dd>{arMoney(quotation.vatFils)}</dd>
           </div>
           <div className="flex justify-between border-t pt-1.5 text-sm font-semibold">
-            <dt>Total</dt>
-            <dd>{formatAED(quotation.totalFils)}</dd>
+            <dt>الإجمالي</dt>
+            <dd>{arMoney(quotation.totalFils)}</dd>
           </div>
         </dl>
 
@@ -127,7 +133,7 @@ function QuoteCard({ quotation, time }: { quotation: ChatQuotation; time: string
             href={`/customer/quotations/${quotation.id}`}
             className="text-primary text-xs font-medium hover:underline"
           >
-            View full details
+            عرض التفاصيل الكاملة
           </Link>
           <Time value={time} />
         </div>
@@ -265,7 +271,7 @@ export function CustomerChat({
       setDraft("");
       mergeMessages([result.message]);
     } else {
-      say(result.error);
+      say("تعذّر إرسال رسالتك. يرجى المحاولة مرة أخرى.");
     }
   }
 
@@ -292,16 +298,15 @@ export function CustomerChat({
         queueRef.current = queueRef.current.filter((id) => id !== q.id);
         if (openRef.current === q.id) {
           setReasonForId((current) => (current === q.id ? null : current));
-          const when = q.customerRespondedAt ? ` on ${formatDateTime(q.customerRespondedAt)}` : "";
-          say(
-            `${q.number} was already ${q.customerResponse}${when} from another window or device.`,
-          );
+          const when = q.customerRespondedAt ? ` بتاريخ ${arDateTime(q.customerRespondedAt)}` : "";
+          const done = q.customerResponse === "accepted" ? "قبول" : "رفض";
+          say(`سبق ${done} عرض السعر ${q.number}${when} من نافذة أو جهاز آخر.`);
           byIdRef.current = merged;
           afterAnswer();
         }
       } else if (!prev.expired && q.expired && openRef.current === q.id) {
         say(
-          `${q.number} has just expired, so it can no longer be accepted. You can still reject it.`,
+          `انتهت صلاحية عرض السعر ${q.number} للتو ولم يعد بالإمكان قبوله. لا يزال بإمكانك رفضه.`,
         );
       }
     }
@@ -329,8 +334,8 @@ export function CustomerChat({
     } else {
       say(
         fresh.length === 1
-          ? `A new quotation, ${fresh[0].number}, has just been approved for you. I'll show it after this one.`
-          : `${fresh.length} new quotations have just been approved for you. I'll show them after this one.`,
+          ? `تم للتو اعتماد عرض سعر جديد لك (${fresh[0].number}). سأعرضه عليك بعد هذا العرض.`
+          : `تم للتو اعتماد عروض أسعار جديدة لك (العدد: ${fresh.length}). سأعرضها عليك بعد هذا العرض.`,
       );
     }
   }
@@ -353,7 +358,7 @@ export function CustomerChat({
           if (response.status === 401) {
             stopped = true;
             setLive(false);
-            say("Your session has ended. Please sign in again to continue.");
+            say("انتهت جلستك. يرجى تسجيل الدخول مرة أخرى للمتابعة.");
             return;
           }
           if (!response.ok) throw new Error("refresh failed");
@@ -419,7 +424,7 @@ export function CustomerChat({
       delete rest[quotation.id];
       return rest;
     });
-    say(result.message);
+    say(systemTextAr(result.message, "حدث خطأ أثناء حفظ ردك. يرجى المحاولة مرة أخرى."));
   }
 
   function choose(quotation: ChatQuotation, response: "accept" | "reject") {
@@ -433,9 +438,7 @@ export function CustomerChat({
     });
 
     if (response === "reject") {
-      say(
-        "I'm sorry to hear that. Would you like to tell us why? You can type a reason below, or skip.",
-      );
+      say("يؤسفنا ذلك. هل تود إخبارنا بالسبب؟ يمكنك كتابة السبب أدناه أو التخطي.");
       setReasonForId(quotation.id);
       return;
     }
@@ -446,7 +449,7 @@ export function CustomerChat({
     const quotation = reasonFor;
     if (!quotation) return;
     const text = skip ? "" : reason.trim();
-    append({ id: `live-${counter.current++}`, kind: "me", time: clockNow(), text: text || "Skip" });
+    append({ id: `live-${counter.current++}`, kind: "me", time: clockNow(), text: text || "تخطي" });
     setReasonForId(null);
     setReason("");
     void submit(quotation, "reject", text || null);
@@ -454,23 +457,25 @@ export function CustomerChat({
 
   return (
     <section
-      aria-label="Chat with the Silal assistant"
+      aria-label="المحادثة مع مساعد سلال"
+      lang="ar"
+      dir="rtl"
       className="shadow-soft mx-auto flex h-[calc(100dvh-9.5rem)] min-h-[34rem] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border bg-white lg:h-[calc(100dvh-7rem)]"
     >
       {/* Header */}
-      <header className="bg-navy flex items-center gap-3 px-4 py-3 text-white">
+      <header className="bg-wa-header flex items-center gap-3 px-4 py-3 text-white">
         <BrandMark className="size-10 rounded-full" />
         <div className="min-w-0 flex-1 leading-tight">
-          <p className="font-semibold">Silal Sales Assistant</p>
+          <p className="font-semibold">مساعد مبيعات سلال</p>
           <p className="flex items-center gap-1.5 text-xs text-white/70">
             <span
               aria-hidden
               className={cn(
                 "size-2 rounded-full",
-                live ? "bg-emerald-400 motion-safe:animate-pulse" : "bg-amber-400",
+                live ? "bg-wa-out motion-safe:animate-pulse" : "bg-amber-400",
               )}
             />
-            {live ? "online · live updates" : "reconnecting…"}
+            {live ? "متصل · تحديثات مباشرة" : "جارٍ إعادة الاتصال…"}
           </p>
         </div>
         <p className="hidden max-w-[14rem] truncate rounded-full bg-white/10 px-3 py-1 text-xs text-white/90 sm:block">
@@ -483,8 +488,8 @@ export function CustomerChat({
         ref={scroller}
         role="log"
         aria-live="polite"
-        aria-label="Conversation"
-        className="bg-secondary/60 flex-1 space-y-2.5 overflow-y-auto [background-image:radial-gradient(oklch(0.7_0.03_255/0.22)_1px,transparent_1px)] [background-size:18px_18px] px-3 py-4 sm:px-5"
+        aria-label="سجل المحادثة"
+        className="bg-wa-wall flex-1 space-y-2.5 overflow-y-auto [background-image:radial-gradient(var(--color-wa-dot)_1px,transparent_1px)] [background-size:18px_18px] px-3 py-4 sm:px-5"
       >
         {items.slice(0, revealed).map((item) => {
           switch (item.kind) {
@@ -510,7 +515,7 @@ export function CustomerChat({
               const waiting = current.customerResponse === null && !choice[current.id];
               return (
                 <div key={item.id} className="flex">
-                  <div className="w-full max-w-sm overflow-hidden rounded-2xl rounded-tl-sm bg-white text-sm shadow-sm">
+                  <div className="w-full max-w-sm overflow-hidden rounded-2xl rounded-ss-sm bg-white text-sm shadow-sm">
                     <div className="px-3.5 pt-2 pb-1">
                       {askText(current)}
                       <Time value={item.time} />
@@ -521,9 +526,9 @@ export function CustomerChat({
                           type="button"
                           onClick={() => choose(current, "accept")}
                           disabled={busy || current.expired}
-                          className="text-primary hover:bg-accent focus-visible:bg-accent w-full py-2.5 text-center text-sm font-medium transition-colors focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+                          className="text-wa-header hover:bg-wa-bar focus-visible:bg-wa-bar w-full py-2.5 text-center text-sm font-medium transition-colors focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
                         >
-                          Accept Quotation
+                          قبول عرض السعر
                         </button>
                         <button
                           type="button"
@@ -531,7 +536,7 @@ export function CustomerChat({
                           disabled={busy}
                           className="text-destructive hover:bg-destructive/5 focus-visible:bg-destructive/5 w-full py-2.5 text-center text-sm font-medium transition-colors focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
                         >
-                          Reject Quotation
+                          رفض عرض السعر
                         </button>
                       </div>
                     ) : null}
@@ -542,18 +547,18 @@ export function CustomerChat({
             case "link":
               return (
                 <div key={item.id} className="flex">
-                  <div className="rounded-2xl rounded-tl-sm bg-white p-2.5 shadow-sm">
+                  <div className="rounded-2xl rounded-ss-sm bg-white p-2.5 shadow-sm">
                     {item.variant === "receipt" ? (
                       <a
                         href={item.href}
-                        className="bg-primary hover:bg-primary/90 focus-visible:ring-ring/50 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-white focus-visible:ring-3 focus-visible:outline-none"
+                        className="bg-wa-header hover:bg-wa-header/90 focus-visible:ring-ring/50 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-white focus-visible:ring-3 focus-visible:outline-none"
                       >
                         <Download className="size-4" aria-hidden /> {item.label}
                       </a>
                     ) : (
                       <Link
                         href={item.href as `/customer/orders/${string}/pay`}
-                        className="bg-primary hover:bg-primary/90 focus-visible:ring-ring/50 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-white focus-visible:ring-3 focus-visible:outline-none"
+                        className="bg-wa-header hover:bg-wa-header/90 focus-visible:ring-ring/50 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-white focus-visible:ring-3 focus-visible:outline-none"
                       >
                         <CreditCard className="size-4" aria-hidden /> {item.label}
                       </Link>
@@ -565,11 +570,11 @@ export function CustomerChat({
             case "staff":
               return (
                 <div key={item.id} className="flex">
-                  <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-white px-3.5 py-2 text-sm shadow-sm">
+                  <div className="max-w-[85%] rounded-2xl rounded-ss-sm bg-white px-3.5 py-2 text-sm shadow-sm">
                     <p className="text-primary text-xs font-semibold">
-                      {item.senderName} · Silal sales team
+                      {item.senderName} · فريق مبيعات سلال
                     </p>
-                    <p className="mt-0.5 [overflow-wrap:anywhere] whitespace-pre-wrap">
+                    <p dir="auto" className="mt-0.5 [overflow-wrap:anywhere] whitespace-pre-wrap">
                       {item.text}
                     </p>
                     <Time value={item.time} />
@@ -579,8 +584,8 @@ export function CustomerChat({
             case "me":
               return (
                 <div key={item.id} className="flex justify-end">
-                  <div className="max-w-[80%] rounded-2xl rounded-tr-sm bg-emerald-100 px-3.5 py-2 text-sm [overflow-wrap:anywhere] whitespace-pre-wrap shadow-sm">
-                    {item.text}
+                  <div className="bg-wa-out max-w-[80%] rounded-2xl rounded-se-sm px-3.5 py-2 text-sm [overflow-wrap:anywhere] whitespace-pre-wrap shadow-sm">
+                    <p dir="auto">{item.text}</p>
                     <Time value={item.time} ticks />
                   </div>
                 </div>
@@ -590,7 +595,7 @@ export function CustomerChat({
 
         {typing ? (
           <div className="flex" aria-hidden>
-            <div className="flex items-center gap-1 rounded-2xl rounded-tl-sm bg-white px-4 py-3 shadow-sm">
+            <div className="flex items-center gap-1 rounded-2xl rounded-ss-sm bg-white px-4 py-3 shadow-sm">
               {[0, 150, 300].map((delay) => (
                 <span
                   key={delay}
@@ -601,7 +606,7 @@ export function CustomerChat({
             </div>
           </div>
         ) : null}
-        {typing ? <span className="sr-only">The assistant is typing</span> : null}
+        {typing ? <span className="sr-only">المساعد يكتب</span> : null}
       </div>
 
       {/* Input bar */}
@@ -611,29 +616,30 @@ export function CustomerChat({
             event.preventDefault();
             sendReason(false);
           }}
-          className="flex items-center gap-2 border-t bg-stone-100 px-3 py-3"
+          className="bg-wa-bar flex items-center gap-2 border-t px-3 py-3"
         >
           <input
             value={reason}
             onChange={(event) => setReason(event.target.value)}
             maxLength={500}
-            aria-label="Reason for rejecting (optional)"
-            placeholder="Type a reason (optional)"
+            aria-label="سبب الرفض (اختياري)"
+            placeholder="اكتب السبب (اختياري)"
+            dir={reason ? "auto" : "rtl"}
             className="focus-visible:ring-ring/50 h-10 flex-1 rounded-full border bg-white px-4 text-sm outline-none focus-visible:ring-3"
           />
           <button
             type="submit"
-            aria-label="Send reason"
-            className="bg-primary hover:bg-primary/90 focus-visible:ring-ring/50 flex size-10 items-center justify-center rounded-full text-white focus-visible:ring-3 focus-visible:outline-none"
+            aria-label="إرسال السبب"
+            className="bg-wa-send hover:bg-wa-header focus-visible:ring-ring/50 flex size-10 items-center justify-center rounded-full text-white focus-visible:ring-3 focus-visible:outline-none"
           >
-            <SendHorizontal className="size-5" aria-hidden />
+            <SendHorizontal className="size-5 -scale-x-100" aria-hidden />
           </button>
           <button
             type="button"
             onClick={() => sendReason(true)}
             className="text-muted-foreground hover:text-foreground rounded-full px-3 py-2 text-sm font-medium"
           >
-            Skip
+            تخطي
           </button>
         </form>
       ) : (
@@ -642,24 +648,25 @@ export function CustomerChat({
             event.preventDefault();
             void sendDraft();
           }}
-          className="flex items-center gap-2 border-t bg-stone-100 px-3 py-3"
+          className="bg-wa-bar flex items-center gap-2 border-t px-3 py-3"
         >
           <input
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             maxLength={MAX_MESSAGE_LENGTH}
-            aria-label="Message the Silal sales team"
-            placeholder="Message the Silal sales team"
+            aria-label="رسالة إلى فريق مبيعات سلال"
+            placeholder="اكتب رسالة إلى فريق مبيعات سلال"
+            dir={draft ? "auto" : "rtl"}
             autoComplete="off"
             className="focus-visible:ring-ring/50 h-10 flex-1 rounded-full border bg-white px-4 text-sm outline-none focus-visible:ring-3"
           />
           <button
             type="submit"
             disabled={sending || draft.trim() === ""}
-            aria-label="Send message"
-            className="bg-primary hover:bg-primary/90 focus-visible:ring-ring/50 flex size-10 items-center justify-center rounded-full text-white focus-visible:ring-3 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+            aria-label="إرسال الرسالة"
+            className="bg-wa-send hover:bg-wa-header focus-visible:ring-ring/50 flex size-10 items-center justify-center rounded-full text-white focus-visible:ring-3 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <SendHorizontal className="size-5" aria-hidden />
+            <SendHorizontal className="size-5 -scale-x-100" aria-hidden />
           </button>
         </form>
       )}

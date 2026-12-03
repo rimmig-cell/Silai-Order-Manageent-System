@@ -1,3 +1,5 @@
+import { Pagination } from "@/components/ui/pagination";
+import { parsePage, type SearchParams } from "@/lib/pagination";
 import { CircleCheck, CircleDot, CircleX, LoaderCircle, UserPlus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -8,13 +10,17 @@ import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { LeadsTable } from "@/features/leads/components/leads-table";
 import type { LeadStatus } from "@/features/leads/constants";
-import { listMyLeads } from "@/features/leads/queries";
+import { countMyLeadsByStatus, listMyLeads } from "@/features/leads/queries";
 
 export const metadata: Metadata = { title: "Leads | Silal Sales-to-Cash" };
 
-async function Leads() {
-  const leads = await listMyLeads();
-  const count = (status: LeadStatus) => String(leads.filter((l) => l.status === status).length);
+async function Leads({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const query = await searchParams;
+  const [{ items, info }, counts] = await Promise.all([
+    listMyLeads(parsePage(query.page)),
+    countMyLeadsByStatus(),
+  ]);
+  const count = (status: LeadStatus) => String(counts[status] ?? 0);
 
   return (
     <div className="grid gap-6">
@@ -29,12 +35,15 @@ async function Leads() {
         <StatCard label="Qualified" value={count("qualified")} icon={CircleCheck} />
         <StatCard label="Disqualified" value={count("disqualified")} icon={CircleX} tone="red" />
       </div>
-      <LeadsTable leads={leads} />
+      <div>
+        <LeadsTable leads={items} />
+        <Pagination info={info} pathname="/user/leads" searchParams={query} label="Leads" />
+      </div>
     </div>
   );
 }
 
-export default function UserLeadsPage() {
+export default function UserLeadsPage(props: PageProps<"/user/leads">) {
   return (
     <>
       <PageHeader
@@ -47,7 +56,7 @@ export default function UserLeadsPage() {
         }
       />
       <Suspense fallback={<div className="bg-muted h-40 animate-pulse rounded-2xl" />}>
-        <Leads />
+        <Leads searchParams={props.searchParams} />
       </Suspense>
     </>
   );

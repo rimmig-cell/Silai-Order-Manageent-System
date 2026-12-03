@@ -1,3 +1,5 @@
+import type { Paged } from "@/lib/pagination";
+import { queryPage } from "@/server/db/paginate";
 import "server-only";
 
 import { connection } from "next/server";
@@ -50,14 +52,16 @@ const ADMIN_COLUMNS = `id, sku, name, category, unit, description, cost_price_fi
 const SALES_COLUMNS = `id, sku, name, category, unit, description,
   selling_price_fils, selling_price_transport_fils, is_active`;
 
-/** Admin: every product including inactive, with cost prices. */
-export async function listProducts(): Promise<Product[]> {
+/** Admin: one page of all products including inactive, with cost prices. */
+export async function listProducts(page: number): Promise<Paged<Product>> {
   await requireRole("admin");
   await connection();
-  const result = await query<ProductRow>(
-    `SELECT ${ADMIN_COLUMNS} FROM products ORDER BY category, name`,
+  const { rows, info } = await queryPage<ProductRow>(
+    `SELECT ${ADMIN_COLUMNS} FROM products ORDER BY category, name, sku`,
+    [],
+    page,
   );
-  return result.rows.map(toProduct);
+  return { items: rows.map(toProduct), info };
 }
 
 function toSalesProduct(row: SalesProductRow): SalesProduct {
@@ -74,7 +78,19 @@ function toSalesProduct(row: SalesProductRow): SalesProduct {
   };
 }
 
-/** Admin and User (read-only): active products, selling prices only (no cost). */
+/** User: one page of active products, selling prices only (no cost). */
+export async function listSalesProductsPage(page: number): Promise<Paged<SalesProduct>> {
+  await requireRole("admin", "user");
+  await connection();
+  const { rows, info } = await queryPage<SalesProductRow>(
+    `SELECT ${SALES_COLUMNS} FROM products WHERE is_active ORDER BY category, name, sku`,
+    [],
+    page,
+  );
+  return { items: rows.map(toSalesProduct), info };
+}
+
+/** Admin and User (read-only): every active product, for pickers. Selling prices only. */
 export async function listActiveProductsForSales(): Promise<SalesProduct[]> {
   await requireRole("admin", "user");
   await connection();

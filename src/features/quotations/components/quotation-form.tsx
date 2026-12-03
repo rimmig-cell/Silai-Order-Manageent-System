@@ -25,7 +25,10 @@ export function QuotationForm({
   customers,
   products,
   deliveryMethods,
+  defaultCustomerId,
 }: {
+  /** Preselects this customer, e.g. when starting a deal from their profile. */
+  defaultCustomerId?: string;
   customers: Customer[];
   products: SalesProduct[];
   deliveryMethods: DeliveryMethod[];
@@ -34,7 +37,9 @@ export function QuotationForm({
   const errors = state.status === "error" ? (state.fieldErrors ?? {}) : {};
 
   // Controlled state so nothing the user typed is lost when the server returns an error.
-  const [customerId, setCustomerId] = useState("");
+  const [customerId, setCustomerId] = useState(
+    () => customers.find((customer) => customer.id === defaultCustomerId)?.id ?? "",
+  );
   const [deliveryMethod, setDeliveryMethod] = useState(deliveryMethods[0]?.code ?? "");
   const [notes, setNotes] = useState("");
   const [nextKey, setNextKey] = useState(2);

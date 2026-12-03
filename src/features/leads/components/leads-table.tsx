@@ -30,7 +30,6 @@ export function LeadsTable({ leads }: { leads: LeadListItem[] }) {
         <TableRow>
           <TableHead scope="col">Lead</TableHead>
           <TableHead scope="col">Name</TableHead>
-          <TableHead scope="col">Contact person</TableHead>
           <TableHead scope="col">Phone</TableHead>
           <TableHead scope="col">Emirate</TableHead>
           <TableHead scope="col">Source</TableHead>
@@ -50,7 +49,6 @@ export function LeadsTable({ leads }: { leads: LeadListItem[] }) {
                 {lead.name}
               </Link>
             </TableCell>
-            <TableCell>{lead.contactPerson}</TableCell>
             <TableCell>{lead.phone}</TableCell>
             <TableCell>{lead.emirate}</TableCell>
             <TableCell>{LEAD_SOURCE_LABELS[lead.source]}</TableCell>

@@ -1,3 +1,5 @@
+import { Pagination } from "@/components/ui/pagination";
+import { parsePage, type SearchParams } from "@/lib/pagination";
 import { UserPlus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -6,16 +8,22 @@ import { Suspense } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { CustomersTable } from "@/features/customers/components/customers-table";
-import { listActiveCustomers } from "@/features/customers/queries";
+import { listActiveCustomersPage } from "@/features/customers/queries";
 
 export const metadata: Metadata = { title: "Customers | Silal Sales-to-Cash" };
 
-async function CustomersList() {
-  const customers = await listActiveCustomers();
-  return <CustomersTable customers={customers} manageable={false} />;
+async function CustomersList({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const query = await searchParams;
+  const { items, info } = await listActiveCustomersPage(parsePage(query.page));
+  return (
+    <>
+      <CustomersTable customers={items} manageable={false} />
+      <Pagination info={info} pathname="/user/customers" searchParams={query} label="Customers" />
+    </>
+  );
 }
 
-export default function UserCustomersPage() {
+export default function UserCustomersPage(props: PageProps<"/user/customers">) {
   return (
     <>
       <PageHeader
@@ -28,7 +36,7 @@ export default function UserCustomersPage() {
         }
       />
       <Suspense fallback={<p className="text-muted-foreground text-sm">Loading customers…</p>}>
-        <CustomersList />
+        <CustomersList searchParams={props.searchParams} />
       </Suspense>
     </>
   );

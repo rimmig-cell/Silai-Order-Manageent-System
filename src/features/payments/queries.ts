@@ -1,3 +1,5 @@
+import type { Paged } from "@/lib/pagination";
+import { queryPage } from "@/server/db/paginate";
 import "server-only";
 
 import { connection } from "next/server";
@@ -99,17 +101,23 @@ export async function listPaymentsForOrderAsManager(orderId: string): Promise<Pa
   return result.rows.map(toListItem);
 }
 
-/** Manager: payments awaiting verification (oldest first), then everything else (newest first). */
-export async function listPaymentsForReview(): Promise<PaymentListItem[]> {
+/** Manager: one page of payments: awaiting verification (oldest first) or history (newest first). */
+export async function listPaymentsForReview(
+  group: "pending" | "history",
+  page: number,
+): Promise<Paged<PaymentListItem>> {
   await requireRole("manager");
   await connection();
-  const result = await query<ListRow>(
+  const { rows, info } = await queryPage<ListRow>(
     `SELECT ${LIST_SELECT} ${LIST_FROM}
-      ORDER BY (p.status = 'pending_verification') DESC,
-               CASE WHEN p.status = 'pending_verification' THEN p.submitted_at END ASC,
-               p.submitted_at DESC`,
+      WHERE (p.status = 'pending_verification') = $1
+      ORDER BY CASE WHEN p.status = 'pending_verification' THEN p.submitted_at END ASC,
+               p.submitted_at DESC,
+               p.number DESC`,
+    [group === "pending"],
+    page,
   );
-  return result.rows.map(toListItem);
+  return { items: rows.map(toListItem), info };
 }
 
 /** Manager: one payment with its evidence files (null for unknown ids). */

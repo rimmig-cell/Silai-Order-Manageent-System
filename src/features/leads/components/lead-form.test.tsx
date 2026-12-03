@@ -26,6 +26,7 @@ describe("LeadForm", () => {
       values: { name: "My New Farm", phone: "050 555 0101", emirate: "Dubai", source: "website" },
     });
     render(<LeadForm />);
+    expect(screen.queryByRole("textbox", { name: /Contact person/ })).not.toBeInTheDocument();
 
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Create lead" }));

@@ -9,16 +9,14 @@ import {
   Wallet,
 } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 
+import { ActionButton } from "@/components/layout/action-button";
 import { PortalOverview } from "@/components/layout/portal-overview";
 import { QuickLink } from "@/components/layout/quick-link";
-import { buttonVariants } from "@/components/ui/button";
 import { StatCard } from "@/components/ui/stat-card";
 import { getUserStats } from "@/features/dashboard/queries";
 import { formatAED } from "@/lib/money";
-import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "User | Silal Sales-to-Cash" };
 
@@ -64,24 +62,13 @@ export default function UserPage() {
       summary="Create accurate quotations for your customers and send them for manager approval."
     >
       <div className="flex flex-wrap gap-3">
-        <Link
+        <ActionButton
           href="/user/quotations/new"
-          className={cn(
-            buttonVariants({ size: "lg" }),
-            "shadow-soft h-12 w-fit rounded-full px-7 text-base",
-          )}
-        >
-          <FilePlus2 className="size-5" aria-hidden /> New quotation
-        </Link>
-        <Link
-          href="/user/leads/new"
-          className={cn(
-            buttonVariants({ variant: "outline", size: "lg" }),
-            "h-12 w-fit rounded-full px-7 text-base",
-          )}
-        >
-          <UserPlus className="size-5" aria-hidden /> New lead
-        </Link>
+          label="New quotation"
+          icon={FilePlus2}
+          tone="green"
+        />
+        <ActionButton href="/user/leads/new" label="New lead" icon={UserPlus} tone="navy" />
       </div>
 
       <Suspense fallback={<div className="bg-muted h-32 animate-pulse rounded-2xl" />}>

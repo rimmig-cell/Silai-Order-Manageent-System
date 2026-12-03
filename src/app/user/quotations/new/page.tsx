@@ -9,7 +9,13 @@ import { QuotationForm } from "@/features/quotations/components/quotation-form";
 
 export const metadata: Metadata = { title: "New quotation | Silal Sales-to-Cash" };
 
-async function NewQuotation() {
+async function NewQuotation({
+  searchParams,
+}: {
+  searchParams: PageProps<"/user/quotations/new">["searchParams"];
+}) {
+  const { customerId } = await searchParams;
+  const preselected = typeof customerId === "string" ? customerId : undefined;
   const [customers, products, deliveryMethods] = await Promise.all([
     listActiveCustomers(),
     listActiveProductsForSales(),
@@ -17,11 +23,17 @@ async function NewQuotation() {
   ]);
 
   return (
-    <QuotationForm customers={customers} products={products} deliveryMethods={deliveryMethods} />
+    <QuotationForm
+      key={preselected ?? ""}
+      defaultCustomerId={preselected}
+      customers={customers}
+      products={products}
+      deliveryMethods={deliveryMethods}
+    />
   );
 }
 
-export default function NewQuotationPage() {
+export default function NewQuotationPage(props: PageProps<"/user/quotations/new">) {
   return (
     <>
       <PageHeader
@@ -29,7 +41,7 @@ export default function NewQuotationPage() {
         description="Choose a customer, delivery method and products. Prices and VAT are calculated for you."
       />
       <Suspense fallback={<p className="text-muted-foreground text-sm">Loading…</p>}>
-        <NewQuotation />
+        <NewQuotation searchParams={props.searchParams} />
       </Suspense>
     </>
   );

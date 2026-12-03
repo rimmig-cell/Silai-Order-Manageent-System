@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Lead | Silal Sales-to-Cash" };
 
 function Information({ lead }: { lead: LeadDetail }) {
   const rows: [string, string][] = [
-    ["Contact person", lead.contactPerson],
+    ...(lead.contactPerson ? [["Contact person", lead.contactPerson] as [string, string]] : []),
     ["Phone", lead.phone],
     ["Email", lead.email ?? "—"],
     ["Lead source", LEAD_SOURCE_LABELS[lead.source]],

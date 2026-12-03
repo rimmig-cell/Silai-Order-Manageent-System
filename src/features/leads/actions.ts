@@ -55,7 +55,7 @@ export async function createLeadAction(
           lead.source,
           lead.customerType,
           lead.name,
-          lead.contactPerson,
+          "", // contact person is no longer collected; the column does not allow NULL
           lead.phone,
           normalizePhone(lead.phone),
           lead.email,
@@ -161,7 +161,7 @@ export async function changeLeadStageAction(
           [
             lead.customer_type,
             lead.name,
-            lead.contact_person,
+            lead.contact_person || null,
             lead.phone,
             lead.email,
             lead.farm_name,

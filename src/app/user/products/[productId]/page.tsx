@@ -1,3 +1,4 @@
+import type { SearchParams } from "@/lib/pagination";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -11,8 +12,14 @@ import { getActiveProductForSales, listSalesPriceHistory } from "@/features/prod
 
 export const metadata: Metadata = { title: "Product prices | Silal Sales-to-Cash" };
 
-async function ProductView({ params }: { params: Promise<{ productId: string }> }) {
-  const { productId } = await params;
+async function ProductView({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ productId: string }>;
+  searchParams: Promise<SearchParams>;
+}) {
+  const [{ productId }, query] = await Promise.all([params, searchParams]);
   const [product, history] = await Promise.all([
     getActiveProductForSales(productId),
     listSalesPriceHistory(productId),
@@ -33,6 +40,7 @@ async function ProductView({ params }: { params: Promise<{ productId: string }> 
       <ProductPrices
         current={{ selling: product.sellingFils, selling_transport: product.sellingTransportFils }}
         history={history}
+        paging={{ pathname: `/user/products/${product.id}`, searchParams: query }}
       />
     </>
   );
@@ -41,7 +49,7 @@ async function ProductView({ params }: { params: Promise<{ productId: string }> 
 export default function UserProductPage(props: PageProps<"/user/products/[productId]">) {
   return (
     <Suspense fallback={<p className="text-muted-foreground text-sm">Loading…</p>}>
-      <ProductView params={props.params} />
+      <ProductView params={props.params} searchParams={props.searchParams} />
     </Suspense>
   );
 }

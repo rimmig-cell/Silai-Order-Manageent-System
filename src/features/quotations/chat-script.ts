@@ -5,9 +5,9 @@
 // Accept or Reject. It only moves on to the next one after the customer has answered.
 
 import type { ChatMessage } from "@/features/messages/types";
+import { arDate, arDateTime, arMoney, systemTextAr } from "@/features/quotations/chat-arabic";
 import type { CustomerResponse } from "@/features/quotations/constants";
-import { formatDate, formatDateTime } from "@/lib/date";
-import { formatAED } from "@/lib/money";
+import type { DeliveryCode } from "@/lib/pricing";
 
 /** A quotation as the chat shows it (plain data, safe to pass to a client component). */
 export type ChatQuotation = {
@@ -15,7 +15,7 @@ export type ChatQuotation = {
   number: string;
   issueDate: string;
   validUntil: string;
-  deliveryMethodName: string;
+  deliveryMethod: DeliveryCode;
   items: {
     name: string;
     unit: string;
@@ -79,7 +79,8 @@ export type NewChatItem = ChatItem extends infer Item
     : never
   : never;
 
-const REPLY_LABEL = { accepted: "Accept Quotation", rejected: "Reject Quotation" } as const;
+// The chat speaks Arabic; names, product details and typed messages are shown as stored.
+const REPLY_LABEL = { accepted: "قبول عرض السعر", rejected: "رفض عرض السعر" } as const;
 
 /** "2026-12-05 14:35" -> "14:35". */
 function timeOf(dateTime: string | null, fallback: string): string {
@@ -109,11 +110,9 @@ export function messageItem(message: ChatMessage): ChatItem {
     : { id: `msg-${message.id}`, kind: "me", text: message.body, time };
 }
 
-/** "Good morning" / "Good afternoon" / "Good evening" for an hour (0-23) in UAE time. */
+/** The Arabic greeting for an hour (0-23) in UAE time: morning or evening. */
 export function greetingForHour(hour: number): string {
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
+  return hour < 12 ? "صباح الخير" : "مساء الخير";
 }
 
 /** What the assistant says once a response has been recorded. */
@@ -124,35 +123,34 @@ export function confirmationText(
   respondedAt: string,
   orderNumber?: string | null,
 ): string {
-  const when = formatDateTime(respondedAt);
+  const when = arDateTime(respondedAt);
   if (response === "accepted" && orderNumber) {
-    return `Thank you, ${firstName}! Your acceptance of ${number} was recorded on ${when} (UAE time). Sales order ${orderNumber} has been created and sent to our manager for approval. I'll send you the payment link right here as soon as it is approved.`;
+    return `شكراً لك يا ${firstName}! تم تسجيل قبولك لعرض السعر ${number} بتاريخ ${when} (بتوقيت الإمارات). تم إنشاء أمر البيع ${orderNumber} وإرساله إلى المدير للموافقة. سأرسل لك رابط الدفع هنا فور اعتماده.`;
   }
   return response === "accepted"
-    ? `Thank you, ${firstName}! Your acceptance of ${number} was recorded on ${when} (UAE time). It is now eligible for sales order creation and our team will be in touch.`
-    : `Thank you for letting us know. Your rejection of ${number} was recorded on ${when} (UAE time) and has been shared with the Silal team.`;
+    ? `شكراً لك يا ${firstName}! تم تسجيل قبولك لعرض السعر ${number} بتاريخ ${when} (بتوقيت الإمارات). أصبح الآن مؤهلاً لإنشاء أمر بيع وسيتواصل معك فريقنا.`
+    : `شكراً لإبلاغنا. تم تسجيل رفضك لعرض السعر ${number} بتاريخ ${when} (بتوقيت الإمارات) وتمت مشاركته مع فريق سلال.`;
 }
 
 /** One-line summary above each quotation card. */
 export function quotationIntro(quotation: ChatQuotation): string {
-  return `Quotation ${quotation.number}, issued ${formatDate(quotation.issueDate)} and valid until ${formatDate(quotation.validUntil)}.`;
+  return `عرض السعر ${quotation.number}، صادر بتاريخ ${arDate(quotation.issueDate)} وصالح حتى ${arDate(quotation.validUntil)}.`;
 }
 
 /** The question under a card. Pass the LIVE quotation so expiry changes are reflected. */
 export function askText(quotation: ChatQuotation): string {
   return quotation.expired
-    ? `${quotation.number} has expired, so it can no longer be accepted. You can still reject it.`
-    : `Total ${formatAED(quotation.totalFils)} including VAT. Would you like to accept ${quotation.number}?`;
+    ? `انتهت صلاحية عرض السعر ${quotation.number} ولم يعد بالإمكان قبوله. لا يزال بإمكانك رفضه.`
+    : `الإجمالي ${arMoney(quotation.totalFils)} شاملاً ضريبة القيمة المضافة. هل تود قبول عرض السعر ${quotation.number}؟`;
 }
 
 export const leadForNext = (q: ChatQuotation) =>
-  `Here is the next quotation waiting for your approval. ${quotationIntro(q)}`;
+  `إليك عرض السعر التالي بانتظار موافقتك. ${quotationIntro(q)}`;
 
 export const leadForNew = (q: ChatQuotation) =>
-  `A new quotation has just been approved for you. ${quotationIntro(q)}`;
+  `تم للتو اعتماد عرض سعر جديد لك. ${quotationIntro(q)}`;
 
-export const CAUGHT_UP_TEXT =
-  "You're all caught up. Nothing is waiting for your approval right now.";
+export const CAUGHT_UP_TEXT = "لقد أنجزت كل شيء. لا يوجد ما ينتظر موافقتك حالياً.";
 
 /** The intro line, the details card and the question for one quotation. */
 export function presentQuotation(q: ChatQuotation, time: string, lead?: string): ChatItem[] {
@@ -202,7 +200,7 @@ export function buildInitialChat(input: {
       id: "hello",
       kind: "bot",
       time: now,
-      text: `${greeting}, ${firstName}! I'm the Silal assistant, here to help with the quotations prepared for ${customerName}.`,
+      text: `${greeting} يا ${firstName}! أنا مساعد سلال، وأنا هنا لمساعدتك في عروض الأسعار المعدّة لـ ${customerName}.`,
     },
   ];
 
@@ -211,7 +209,7 @@ export function buildInitialChat(input: {
       id: "none",
       kind: "bot",
       time: now,
-      text: "You have no approved quotations at the moment. A new one will appear here the moment it is approved, no need to refresh.",
+      text: "لا توجد لديك عروض أسعار معتمدة حالياً. سيظهر أي عرض جديد هنا فور اعتماده، دون الحاجة إلى تحديث الصفحة.",
     });
     items.push(...messageItems);
     return { items, queue: [], openId: null };
@@ -223,7 +221,7 @@ export function buildInitialChat(input: {
       kind: "bot",
       time: now,
       instant: true,
-      text: "Here are the quotations you have already answered:",
+      text: "إليك عروض الأسعار التي سبق أن رددت عليها:",
     });
     for (const q of answered) {
       const response = q.customerResponse;
@@ -260,18 +258,14 @@ export function buildInitialChat(input: {
   }
 
   const totalFils = pending.reduce((sum, q) => sum + q.totalFils, 0);
-  const count =
-    pending.length === 1
-      ? "1 quotation"
-      : `${pending.length} quotations, worth ${formatAED(totalFils)} in total`;
   items.push({
     id: "summary",
     kind: "bot",
     time: now,
     text:
       pending.length === 1
-        ? `You have 1 quotation waiting for your approval, worth ${formatAED(totalFils)}.`
-        : `You have ${count} waiting for your approval. I'll take you through them one at a time.`,
+        ? `لديك عرض سعر واحد بانتظار موافقتك، بقيمة ${arMoney(totalFils)}.`
+        : `لديك عروض أسعار بانتظار موافقتك (العدد: ${pending.length})، بقيمة إجمالية ${arMoney(totalFils)}. سأعرضها عليك واحداً تلو الآخر.`,
   });
 
   items.push(...presentQuotation(pending[0], now));
@@ -287,13 +281,13 @@ export const payHref = (order: ChatOrder) => `/customer/orders/${order.id}/pay`;
 export const receiptHref = (paymentId: string) => `/api/payments/${paymentId}/receipt`;
 
 const payLead = (order: ChatOrder) =>
-  `Good news! Sales order ${order.number} has been approved by our manager. Total due: ${formatAED(order.totalFils)}. Tap the payment link below to pay securely (card demo, bank transfer, cheque or PDC).`;
+  `خبر سار! اعتمد المدير أمر البيع ${order.number}. المبلغ المستحق: ${arMoney(order.totalFils)}. اضغط على رابط الدفع أدناه للدفع بأمان (بطاقة تجريبية، تحويل بنكي، شيك أو شيك مؤجل).`;
 
 const paymentRejectedLead = (order: ChatOrder) =>
-  `Your payment for ${order.number} could not be verified${order.paymentNote ? `: ${order.paymentNote}` : "."} You can try again with the payment link below.`;
+  `تعذّر التحقق من دفعتك لأمر البيع ${order.number}${order.paymentNote ? `: ${systemTextAr(order.paymentNote, order.paymentNote)}` : "."} يمكنك المحاولة مجدداً عبر رابط الدفع أدناه.`;
 
 const paidText = (order: ChatOrder) =>
-  `Payment confirmed. Thank you! Sales order ${order.number} is paid in full.${order.receiptNumber ? ` Your receipt ${order.receiptNumber} is ready to download below.` : ""}`;
+  `تم تأكيد الدفع. شكراً لك! سُدّد أمر البيع ${order.number} بالكامل.${order.receiptNumber ? ` الإيصال ${order.receiptNumber} جاهز للتنزيل أدناه.` : ""}`;
 
 function payLinkItems(order: ChatOrder, lead: string, time: string, tag: string): ChatItem[] {
   return [
@@ -303,7 +297,7 @@ function payLinkItems(order: ChatOrder, lead: string, time: string, tag: string)
       kind: "link",
       time,
       href: payHref(order),
-      label: `Pay ${formatAED(order.totalFils)} now`,
+      label: `ادفع ${arMoney(order.totalFils)} الآن`,
       variant: "pay",
     },
   ];
@@ -319,7 +313,7 @@ function paidItems(order: ChatOrder, time: string, instant: boolean): ChatItem[]
       kind: "link",
       time,
       href: receiptHref(order.receiptPaymentId),
-      label: order.receiptNumber ? `Download receipt ${order.receiptNumber}` : "Download receipt",
+      label: order.receiptNumber ? `تنزيل الإيصال ${order.receiptNumber}` : "تنزيل الإيصال",
       variant: "receipt",
       instant,
     });
@@ -354,7 +348,7 @@ export function orderUpdates(
     return [
       bot(
         "rejected",
-        `Sales order ${next.number} was not approved by our manager. Please contact your Silal sales representative.`,
+        `لم يعتمد المدير أمر البيع ${next.number}. يرجى التواصل مع مندوب مبيعات سلال.`,
       ),
     ];
   }
@@ -364,7 +358,7 @@ export function orderUpdates(
     return [
       bot(
         "waiting",
-        `Sales order ${next.number} is with our manager for approval. I'll send you the payment link here as soon as it is approved.`,
+        `أمر البيع ${next.number} لدى المدير للموافقة. سأرسل لك رابط الدفع هنا فور اعتماده.`,
       ),
     ];
   }
@@ -375,7 +369,7 @@ export function orderUpdates(
     return [
       bot(
         "pending",
-        `Your payment for ${next.number} was received and is waiting for verification. I'll tell you here as soon as it is confirmed.`,
+        `استلمنا دفعتك لأمر البيع ${next.number} وهي بانتظار التحقق. سأبلغك هنا فور تأكيدها.`,
       ),
     ];
   }

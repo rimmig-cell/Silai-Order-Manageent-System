@@ -18,7 +18,7 @@ function quotation(overrides: Partial<ChatQuotation> = {}): ChatQuotation {
     number: "QT-2026-0004",
     issueDate: "2026-12-01",
     validUntil: "2026-12-06",
-    deliveryMethodName: "Delivery to farm",
+    deliveryMethod: "delivery",
     items: [
       {
         name: "Romaine Lettuce Seeds",
@@ -46,8 +46,8 @@ const base = {
   firstName: "Salem",
   customerName: "Liwa Farm",
   now: "10:30",
-  dayLabel: "Today",
-  greeting: "Good morning",
+  dayLabel: "اليوم",
+  greeting: "صباح الخير",
 };
 
 function botTexts(items: ReturnType<typeof buildInitialChat>["items"]) {
@@ -56,26 +56,24 @@ function botTexts(items: ReturnType<typeof buildInitialChat>["items"]) {
 
 describe("greetingForHour", () => {
   it("changes through the day", () => {
-    expect(greetingForHour(7)).toBe("Good morning");
-    expect(greetingForHour(11)).toBe("Good morning");
-    expect(greetingForHour(12)).toBe("Good afternoon");
-    expect(greetingForHour(17)).toBe("Good afternoon");
-    expect(greetingForHour(18)).toBe("Good evening");
-    expect(greetingForHour(23)).toBe("Good evening");
+    expect(greetingForHour(7)).toBe("صباح الخير");
+    expect(greetingForHour(11)).toBe("صباح الخير");
+    expect(greetingForHour(12)).toBe("مساء الخير");
+    expect(greetingForHour(23)).toBe("مساء الخير");
   });
 });
 
 describe("buildInitialChat", () => {
   it("greets the customer by name and company, using the time-of-day greeting", () => {
     const { items } = buildInitialChat({ ...base, quotations: [] });
-    expect(botTexts(items)[0]).toContain("Good morning, Salem!");
+    expect(botTexts(items)[0]).toContain("صباح الخير يا Salem!");
     expect(botTexts(items)[0]).toContain("Liwa Farm");
   });
 
   it("says when there is nothing yet and promises live updates", () => {
     const { items, queue, openId } = buildInitialChat({ ...base, quotations: [] });
-    expect(botTexts(items).at(-1)).toContain("no approved quotations");
-    expect(botTexts(items).at(-1)).toContain("no need to refresh");
+    expect(botTexts(items).at(-1)).toContain("لا توجد لديك عروض أسعار معتمدة");
+    expect(botTexts(items).at(-1)).toContain("دون الحاجة إلى تحديث الصفحة");
     expect(items.some((item) => item.kind === "ask")).toBe(false);
     expect(queue).toEqual([]);
     expect(openId).toBeNull();
@@ -87,7 +85,9 @@ describe("buildInitialChat", () => {
     expect(items.at(-1)).toMatchObject({ kind: "ask", quotationId: "q1" });
     expect(openId).toBe("q1");
     expect(queue).toEqual([]);
-    expect(botTexts(items).some((text) => text.includes("1 quotation waiting"))).toBe(true);
+    expect(botTexts(items).some((text) => text.includes("عرض سعر واحد بانتظار موافقتك"))).toBe(
+      true,
+    );
   });
 
   it("with several pending quotations, asks about only the first and queues the rest", () => {
@@ -103,8 +103,8 @@ describe("buildInitialChat", () => {
     expect(items.filter((item) => item.kind === "quote")).toHaveLength(1);
     expect(openId).toBe("a");
     expect(queue).toEqual(["b", "c"]);
-    expect(botTexts(items).join(" ")).toContain("3 quotations");
-    expect(botTexts(items).join(" ")).toContain("one at a time");
+    expect(botTexts(items).join(" ")).toContain("العدد: 3");
+    expect(botTexts(items).join(" ")).toContain("واحداً تلو الآخر");
   });
 
   it("shows answered quotations as instant history with the customer's reply", () => {
@@ -117,11 +117,11 @@ describe("buildInitialChat", () => {
     });
     const { items, openId } = buildInitialChat({ ...base, quotations: [answered] });
     const me = items.find((item) => item.kind === "me");
-    expect(me).toMatchObject({ text: "Accept Quotation", time: "10:08" });
+    expect(me).toMatchObject({ text: "قبول عرض السعر", time: "10:08" });
     const done = items.find((item) => item.id === "done-q9");
-    expect(done?.kind === "bot" && done.text).toContain("eligible for sales order creation");
+    expect(done?.kind === "bot" && done.text).toContain("مؤهلاً لإنشاء أمر بيع");
     expect(items.some((item) => item.kind === "ask")).toBe(false);
-    expect(botTexts(items).at(-1)).toContain("all caught up");
+    expect(botTexts(items).at(-1)).toContain("لقد أنجزت كل شيء");
     expect(openId).toBeNull();
   });
 
@@ -146,27 +146,27 @@ describe("presentQuotation", () => {
     const items = presentQuotation(quotation(), "10:31", leadForNew(quotation()));
     expect(items.map((item) => item.id)).toEqual(["intro-q1", "quote-q1", "ask-q1"]);
     expect(items[0]).toMatchObject({ kind: "bot" });
-    expect(items[0].kind === "bot" && items[0].text).toContain("has just been approved");
+    expect(items[0].kind === "bot" && items[0].text).toContain("تم للتو اعتماد");
   });
 });
 
 describe("confirmationText", () => {
   it("mentions sales order eligibility only for acceptances", () => {
     const accepted = confirmationText("accepted", "Salem", "QT-1", "2026-12-02 14:35");
-    expect(accepted).toContain("2 Dec 2026, 14:35");
-    expect(accepted).toContain("eligible for sales order creation");
+    expect(accepted).toContain("2 ديسمبر 2026، 14:35");
+    expect(accepted).toContain("مؤهلاً لإنشاء أمر بيع");
     const rejected = confirmationText("rejected", "Salem", "QT-1", "2026-12-02 14:35");
-    expect(rejected).not.toContain("eligible");
-    expect(rejected).toContain("rejection of QT-1");
+    expect(rejected).not.toContain("مؤهلاً");
+    expect(rejected).toContain("رفضك لعرض السعر QT-1");
   });
 });
 
 describe("confirmationText with a sales order", () => {
   it("tells the customer the order was created and sent for approval", () => {
     const text = confirmationText("accepted", "Salem", "QT-1", "2026-12-02 14:35", "SO-2026-1001");
-    expect(text).toContain("Sales order SO-2026-1001 has been created");
-    expect(text).toContain("sent to our manager for approval");
-    expect(text).toContain("payment link right here");
+    expect(text).toContain("تم إنشاء أمر البيع SO-2026-1001");
+    expect(text).toContain("وإرساله إلى المدير للموافقة");
+    expect(text).toContain("رابط الدفع هنا");
   });
 
   it("ignores the order number for rejections", () => {
@@ -177,11 +177,11 @@ describe("confirmationText with a sales order", () => {
 
 describe("askText", () => {
   it("asks for approval with the total for a valid quotation", () => {
-    expect(askText(quotation())).toContain("Would you like to accept QT-2026-0004?");
+    expect(askText(quotation())).toContain("هل تود قبول عرض السعر QT-2026-0004؟");
   });
 
   it("explains an expired quotation can only be rejected", () => {
-    expect(askText(quotation({ expired: true }))).toContain("can still reject it");
+    expect(askText(quotation({ expired: true }))).toContain("لا يزال بإمكانك رفضه");
   });
 });
 
@@ -201,7 +201,7 @@ describe("orderUpdates (payment link)", () => {
   it("sends the payment link when an order becomes approved", () => {
     const items = orderUpdates(order({ status: "pending_approval" }), order(), "10:30");
     expect(items.map((item) => item.kind)).toEqual(["bot", "link"]);
-    expect(items[0].kind === "bot" && items[0].text).toContain("has been approved by our manager");
+    expect(items[0].kind === "bot" && items[0].text).toContain("اعتمد المدير أمر البيع");
     expect(items[1]).toMatchObject({
       kind: "link",
       variant: "pay",
@@ -217,7 +217,7 @@ describe("orderUpdates (payment link)", () => {
 
   it("describes where a pending order stands when the chat first opens, but not afterwards", () => {
     const first = orderUpdates(undefined, order({ status: "pending_approval" }), "10:30");
-    expect(first[0].kind === "bot" && first[0].text).toContain("with our manager for approval");
+    expect(first[0].kind === "bot" && first[0].text).toContain("لدى المدير للموافقة");
     expect(
       orderUpdates(
         order({ status: "pending_approval" }),
@@ -230,7 +230,7 @@ describe("orderUpdates (payment link)", () => {
   it("reports a payment waiting for verification once", () => {
     const pending = order({ paymentStatus: "pending_verification" });
     const items = orderUpdates(order(), pending, "10:30");
-    expect(items[0].kind === "bot" && items[0].text).toContain("waiting for verification");
+    expect(items[0].kind === "bot" && items[0].text).toContain("بانتظار التحقق");
     expect(orderUpdates(pending, pending, "10:30")).toEqual([]);
   });
 
@@ -238,7 +238,7 @@ describe("orderUpdates (payment link)", () => {
     const rejected = order({ paymentStatus: "rejected", paymentNote: "Slip is unreadable" });
     const items = orderUpdates(order({ paymentStatus: "pending_verification" }), rejected, "10:30");
     expect(items[0].kind === "bot" && items[0].text).toContain(
-      "could not be verified: Slip is unreadable",
+      "تعذّر التحقق من دفعتك لأمر البيع SO-2026-1001: Slip is unreadable",
     );
     expect(items[1]).toMatchObject({ kind: "link", variant: "pay" });
   });
@@ -251,7 +251,7 @@ describe("orderUpdates (payment link)", () => {
       receiptNumber: "RCT-2026-1001",
     });
     const live = orderUpdates(order({ paymentStatus: "pending_verification" }), paid, "10:30");
-    expect(live[0].kind === "bot" && live[0].text).toContain("Payment confirmed");
+    expect(live[0].kind === "bot" && live[0].text).toContain("تم تأكيد الدفع");
     expect(live[1]).toMatchObject({
       kind: "link",
       variant: "receipt",
@@ -267,7 +267,7 @@ describe("orderUpdates (payment link)", () => {
       order({ status: "rejected" }),
       "10:30",
     );
-    expect(items[0].kind === "bot" && items[0].text).toContain("was not approved");
+    expect(items[0].kind === "bot" && items[0].text).toContain("لم يعتمد المدير");
     expect(items).toHaveLength(1);
   });
 });

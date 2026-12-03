@@ -1,3 +1,5 @@
+import { Pagination, type PagingContext } from "@/components/ui/pagination";
+import { paginate, parsePage } from "@/lib/pagination";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import {
@@ -36,7 +38,9 @@ const money = (fils: number | null) => (fils === null ? "—" : formatAED(fils))
 export function ProductPrices({
   current,
   history,
+  paging,
 }: {
+  paging?: PagingContext;
   current: Partial<Record<PriceType, number | null>>;
   /** Newest first. */
   history: PriceHistoryEntry[];
@@ -47,6 +51,11 @@ export function ProductPrices({
     const latest = history.find((entry) => entry.priceType === type);
     return { type, fils, latest };
   });
+
+  // The cards above use the whole history; only the table is paged.
+  const changes = paging
+    ? paginate(history, parsePage(paging.searchParams.history))
+    : paginate(history, 1, Math.max(1, history.length));
 
   return (
     <div className="grid gap-8">
@@ -102,7 +111,7 @@ export function ProductPrices({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {history.map((entry) => {
+              {changes.items.map((entry) => {
                 const movement = MOVEMENTS[priceMovement(entry)];
                 const percent = percentChange(entry);
                 return (
@@ -130,6 +139,9 @@ export function ProductPrices({
             </TableBody>
           </Table>
         )}
+        {paging ? (
+          <Pagination {...paging} info={changes.info} param="history" label="Price history" />
+        ) : null}
       </section>
     </div>
   );

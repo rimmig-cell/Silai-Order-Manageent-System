@@ -1,3 +1,5 @@
+import type { Paged } from "@/lib/pagination";
+import { queryPage } from "@/server/db/paginate";
 import "server-only";
 
 import { connection } from "next/server";
@@ -61,7 +63,7 @@ function toListItem(row: ListRow): LeadListItem {
     id: row.id,
     number: row.number,
     name: row.name,
-    contactPerson: row.contact_person,
+    contactPerson: row.contact_person || null,
     phone: row.phone,
     emirate: row.emirate,
     source: toSource(row.source),
@@ -70,17 +72,29 @@ function toListItem(row: ListRow): LeadListItem {
   };
 }
 
-/** User: the signed-in user's own leads, open ones first, newest first. */
-export async function listMyLeads(): Promise<LeadListItem[]> {
+/** User: one page of the signed-in user's own leads, open ones first, newest first. */
+export async function listMyLeads(page: number): Promise<Paged<LeadListItem>> {
   const user = await requireRole("user");
   await connection();
-  const result = await query<ListRow>(
+  const { rows, info } = await queryPage<ListRow>(
     `SELECT ${LIST_SELECT} FROM leads l
       WHERE l.created_by = $1
-      ORDER BY (l.status IN ('new', 'in_progress')) DESC, l.created_at DESC`,
+      ORDER BY (l.status IN ('new', 'in_progress')) DESC, l.created_at DESC, l.number DESC`,
+    [user.id],
+    page,
+  );
+  return { items: rows.map(toListItem), info };
+}
+
+/** User: how many of their own leads are at each stage (across all pages). */
+export async function countMyLeadsByStatus(): Promise<Partial<Record<LeadStatus, number>>> {
+  const user = await requireRole("user");
+  await connection();
+  const result = await query<{ status: string; n: string }>(
+    "SELECT status, count(*) AS n FROM leads WHERE created_by = $1 GROUP BY status",
     [user.id],
   );
-  return result.rows.map(toListItem);
+  return Object.fromEntries(result.rows.map((row) => [toStatus(row.status), Number(row.n)]));
 }
 
 /** User: one of the signed-in user's own leads with its history (null otherwise). */

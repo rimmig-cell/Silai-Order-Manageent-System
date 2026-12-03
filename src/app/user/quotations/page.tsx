@@ -1,3 +1,5 @@
+import { Pagination } from "@/components/ui/pagination";
+import { parsePage, type SearchParams } from "@/lib/pagination";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -9,12 +11,18 @@ import { listMyQuotations } from "@/features/quotations/queries";
 
 export const metadata: Metadata = { title: "Quotations | Silal Sales-to-Cash" };
 
-async function QuotationsList() {
-  const quotations = await listMyQuotations();
-  return <QuotationsTable quotations={quotations} />;
+async function QuotationsList({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const query = await searchParams;
+  const { items, info } = await listMyQuotations(parsePage(query.page));
+  return (
+    <>
+      <QuotationsTable quotations={items} />
+      <Pagination info={info} pathname="/user/quotations" searchParams={query} label="Quotations" />
+    </>
+  );
 }
 
-export default function UserQuotationsPage() {
+export default function UserQuotationsPage(props: PageProps<"/user/quotations">) {
   return (
     <>
       <PageHeader
@@ -27,7 +35,7 @@ export default function UserQuotationsPage() {
         }
       />
       <Suspense fallback={<p className="text-muted-foreground text-sm">Loading quotations…</p>}>
-        <QuotationsList />
+        <QuotationsList searchParams={props.searchParams} />
       </Suspense>
     </>
   );

@@ -1,3 +1,4 @@
+import type { SearchParams } from "@/lib/pagination";
 import { Download, FileText } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -19,8 +20,14 @@ import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Payment | Silal Sales-to-Cash" };
 
-async function ReviewPayment({ params }: { params: Promise<{ paymentId: string }> }) {
-  const { paymentId } = await params;
+async function ReviewPayment({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ paymentId: string }>;
+  searchParams: Promise<SearchParams>;
+}) {
+  const [{ paymentId }, query] = await Promise.all([params, searchParams]);
   const payment = await getPaymentForReview(paymentId);
   if (!payment) notFound();
   const order = await getOrderForReview(payment.orderId);
@@ -158,7 +165,10 @@ async function ReviewPayment({ params }: { params: Promise<{ paymentId: string }
 
       {order ? (
         <>
-          <OrderSummary order={order} />
+          <OrderSummary
+            order={order}
+            paging={{ pathname: `/manager/payments/${payment.id}`, searchParams: query }}
+          />
           <OrderHistory events={order.events} />
         </>
       ) : null}
@@ -169,7 +179,7 @@ async function ReviewPayment({ params }: { params: Promise<{ paymentId: string }
 export default function ManagerPaymentPage(props: PageProps<"/manager/payments/[paymentId]">) {
   return (
     <Suspense fallback={<p className="text-muted-foreground text-sm">Loading…</p>}>
-      <ReviewPayment params={props.params} />
+      <ReviewPayment params={props.params} searchParams={props.searchParams} />
     </Suspense>
   );
 }

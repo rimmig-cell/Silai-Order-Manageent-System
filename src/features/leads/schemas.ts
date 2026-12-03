@@ -16,10 +16,9 @@ const personName = (missing: string) =>
     .regex(HAS_LETTER, "This must contain letters.");
 
 /** A lead collects everything a customer record needs, plus how it reached us. */
-export const leadSchema = customerSchema.extend({
+export const leadSchema = customerSchema.omit({ contactPerson: true }).extend({
   source: z.enum(LEAD_SOURCES, "Choose a lead source."),
   name: personName("Enter the farm, company or farmer name."),
-  contactPerson: personName("Enter the contact person's name."),
   phone: z
     .string("Enter a phone number.")
     .trim()

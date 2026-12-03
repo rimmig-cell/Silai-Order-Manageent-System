@@ -1,3 +1,4 @@
+import type { SearchParams } from "@/lib/pagination";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -10,8 +11,14 @@ import { getProduct, listPriceHistory } from "@/features/products/queries";
 
 export const metadata: Metadata = { title: "Edit product | Silal Sales-to-Cash" };
 
-async function EditProduct({ params }: { params: Promise<{ productId: string }> }) {
-  const { productId } = await params;
+async function EditProduct({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ productId: string }>;
+  searchParams: Promise<SearchParams>;
+}) {
+  const [{ productId }, query] = await Promise.all([params, searchParams]);
   const [product, history] = await Promise.all([
     getProduct(productId),
     listPriceHistory(productId),
@@ -34,6 +41,7 @@ async function EditProduct({ params }: { params: Promise<{ productId: string }> 
             cost: product.costFils,
           }}
           history={history}
+          paging={{ pathname: `/admin/products/${product.id}`, searchParams: query }}
         />
       </div>
     </>
@@ -43,7 +51,7 @@ async function EditProduct({ params }: { params: Promise<{ productId: string }> 
 export default function EditProductPage(props: PageProps<"/admin/products/[productId]">) {
   return (
     <Suspense fallback={<p className="text-muted-foreground text-sm">Loading…</p>}>
-      <EditProduct params={props.params} />
+      <EditProduct params={props.params} searchParams={props.searchParams} />
     </Suspense>
   );
 }

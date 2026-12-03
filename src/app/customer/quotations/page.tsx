@@ -1,3 +1,5 @@
+import { Pagination } from "@/components/ui/pagination";
+import { parsePage, type SearchParams } from "@/lib/pagination";
 import { BadgeCheck, Hourglass, XCircle } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
@@ -26,12 +28,23 @@ async function Stats() {
   );
 }
 
-async function Quotations() {
-  const quotations = await listMyCustomerQuotations();
-  return <CustomerQuotationsTable quotations={quotations} />;
+async function Quotations({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const query = await searchParams;
+  const { items, info } = await listMyCustomerQuotations(parsePage(query.page));
+  return (
+    <>
+      <CustomerQuotationsTable quotations={items} />
+      <Pagination
+        info={info}
+        pathname="/customer/quotations"
+        searchParams={query}
+        label="Quotations"
+      />
+    </>
+  );
 }
 
-export default function CustomerQuotationsPage() {
+export default function CustomerQuotationsPage(props: PageProps<"/customer/quotations">) {
   return (
     <>
       <PageHeader
@@ -42,7 +55,7 @@ export default function CustomerQuotationsPage() {
         <Stats />
       </Suspense>
       <Suspense fallback={<p className="text-muted-foreground text-sm">Loading quotations…</p>}>
-        <Quotations />
+        <Quotations searchParams={props.searchParams} />
       </Suspense>
     </>
   );

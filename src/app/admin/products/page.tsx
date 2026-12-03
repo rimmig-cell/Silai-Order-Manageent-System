@@ -1,3 +1,5 @@
+import { Pagination } from "@/components/ui/pagination";
+import { parsePage, type SearchParams } from "@/lib/pagination";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -9,12 +11,18 @@ import { listProducts } from "@/features/products/queries";
 
 export const metadata: Metadata = { title: "Products | Silal Sales-to-Cash" };
 
-async function ProductsList() {
-  const products = await listProducts();
-  return <AdminProductsTable products={products} />;
+async function ProductsList({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const query = await searchParams;
+  const { items, info } = await listProducts(parsePage(query.page));
+  return (
+    <>
+      <AdminProductsTable products={items} />
+      <Pagination info={info} pathname="/admin/products" searchParams={query} label="Products" />
+    </>
+  );
 }
 
-export default function AdminProductsPage() {
+export default function AdminProductsPage(props: PageProps<"/admin/products">) {
   return (
     <>
       <PageHeader
@@ -27,7 +35,7 @@ export default function AdminProductsPage() {
         }
       />
       <Suspense fallback={<p className="text-muted-foreground text-sm">Loading products…</p>}>
-        <ProductsList />
+        <ProductsList searchParams={props.searchParams} />
       </Suspense>
     </>
   );

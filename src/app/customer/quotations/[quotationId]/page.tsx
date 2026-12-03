@@ -1,3 +1,4 @@
+import type { SearchParams } from "@/lib/pagination";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -12,8 +13,14 @@ import { todayInDubai } from "@/lib/date";
 
 export const metadata: Metadata = { title: "Quotation | Silal Sales-to-Cash" };
 
-async function CustomerQuotation({ params }: { params: Promise<{ quotationId: string }> }) {
-  const { quotationId } = await params;
+async function CustomerQuotation({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ quotationId: string }>;
+  searchParams: Promise<SearchParams>;
+}) {
+  const [{ quotationId }, query] = await Promise.all([params, searchParams]);
   const quotation = await getMyCustomerQuotation(quotationId);
   if (!quotation) notFound();
 
@@ -31,7 +38,11 @@ async function CustomerQuotation({ params }: { params: Promise<{ quotationId: st
           </Link>
         }
       />
-      <QuotationSummary quotation={quotation} viewer="customer" />
+      <QuotationSummary
+        quotation={quotation}
+        viewer="customer"
+        paging={{ pathname: `/customer/quotations/${quotation.id}`, searchParams: query }}
+      />
       {awaiting ? (
         <div className="mt-6">
           <ResponseForm quotationId={quotation.id} isExpired={expired} />
@@ -46,7 +57,7 @@ export default function CustomerQuotationPage(
 ) {
   return (
     <Suspense fallback={<p className="text-muted-foreground text-sm">Loading…</p>}>
-      <CustomerQuotation params={props.params} />
+      <CustomerQuotation params={props.params} searchParams={props.searchParams} />
     </Suspense>
   );
 }
