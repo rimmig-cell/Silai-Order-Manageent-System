@@ -1,6 +1,7 @@
 import "server-only";
 
 import { connection } from "next/server";
+import { z } from "zod";
 
 import {
   CUSTOMER_RESPONSES,
@@ -8,7 +9,12 @@ import {
   type CustomerResponse,
   type QuotationStatus,
 } from "@/features/quotations/constants";
+import { loadMessages } from "@/features/messages/load";
+import type { ChatMessage } from "@/features/messages/types";
 import { quotationIdSchema } from "@/features/quotations/schemas";
+import { buildQuotationProgress, type QuotationProgress } from "@/features/quotations/stages";
+import { ORDER_STATUSES } from "@/features/orders/constants";
+import { PAYMENT_STATUSES } from "@/features/payments/constants";
 import type {
   QuotationDetail,
   QuotationItem,
@@ -194,6 +200,22 @@ export async function listMyQuotations(): Promise<QuotationListItem[]> {
   return result.rows.map(toListItem);
 }
 
+/** User: the signed-in user's own quotations for one customer, newest first. */
+export async function listMyQuotationsForCustomer(
+  customerId: string,
+): Promise<QuotationListItem[]> {
+  const user = await requireRole("user");
+  await connection();
+  if (!z.uuid().safeParse(customerId).success) return [];
+  const result = await query<ListRow>(
+    `SELECT ${LIST_SELECT} ${LIST_FROM}
+      WHERE q.created_by = $1 AND q.customer_id = $2
+      ORDER BY q.created_at DESC`,
+    [user.id, customerId],
+  );
+  return result.rows.map(toListItem);
+}
+
 /** User: one of the signed-in user's own quotations (null if missing or owned by someone else). */
 export async function getMyQuotation(id: string): Promise<QuotationDetail | null> {
   const user = await requireRole("user");
@@ -201,7 +223,86 @@ export async function getMyQuotation(id: string): Promise<QuotationDetail | null
   return loadDetail(id, "q.created_by = $2", [user.id]);
 }
 
-/** Manager: submitted and decided quotations (never drafts). Pending first, oldest first. */
+type ProgressRow = {
+  status: string;
+  customer_response: string | null;
+  validity_passed: boolean;
+  issue_date: string;
+  submitted_date: string | null;
+  decided_date: string | null;
+  responded_date: string | null;
+  order_status: string | null;
+  order_created_date: string | null;
+  order_decided_date: string | null;
+  payment_status: string | null;
+  payment_submitted_date: string | null;
+  payment_verified_date: string | null;
+};
+
+const dubaiDate = (column: string) => `to_char(${column} AT TIME ZONE 'Asia/Dubai', 'YYYY-MM-DD')`;
+
+/** User: where one of the signed-in user's own quotations is on its journey. */
+export async function getMyQuotationProgress(id: string): Promise<QuotationProgress | null> {
+  const user = await requireRole("user");
+  await connection();
+  if (!quotationIdSchema.safeParse(id).success) return null;
+
+  const result = await query<ProgressRow>(
+    `SELECT q.status, q.customer_response,
+            q.valid_until < (now() AT TIME ZONE 'Asia/Dubai')::date AS validity_passed,
+            to_char(q.issue_date, 'YYYY-MM-DD') AS issue_date,
+            ${dubaiDate("q.submitted_at")} AS submitted_date,
+            ${dubaiDate("q.decided_at")} AS decided_date,
+            ${dubaiDate("q.customer_responded_at")} AS responded_date,
+            so.status AS order_status,
+            ${dubaiDate("so.created_at")} AS order_created_date,
+            ${dubaiDate("so.decided_at")} AS order_decided_date,
+            p.status AS payment_status,
+            ${dubaiDate("p.submitted_at")} AS payment_submitted_date,
+            ${dubaiDate("p.verified_at")} AS payment_verified_date
+       FROM quotations q
+       LEFT JOIN sales_orders so ON so.quotation_id = q.id
+       LEFT JOIN LATERAL (
+         SELECT status, submitted_at, verified_at FROM payments
+          WHERE sales_order_id = so.id ORDER BY submitted_at DESC LIMIT 1
+       ) p ON true
+      WHERE q.id = $1 AND q.created_by = $2`,
+    [id, user.id],
+  );
+  const row = result.rows[0];
+  if (!row) return null;
+
+  const orderStatus = ORDER_STATUSES.find((status) => status === row.order_status);
+  const paymentStatus = PAYMENT_STATUSES.find((status) => status === row.payment_status);
+
+  return buildQuotationProgress({
+    status: isStatus(row.status) ? row.status : "draft",
+    customerResponse: isCustomerResponse(row.customer_response) ? row.customer_response : null,
+    validityPassed: row.validity_passed,
+    issueDate: row.issue_date,
+    submittedDate: row.submitted_date,
+    decidedDate: row.decided_date,
+    respondedDate: row.responded_date,
+    order:
+      orderStatus && row.order_created_date
+        ? {
+            status: orderStatus,
+            createdDate: row.order_created_date,
+            decidedDate: row.order_decided_date,
+          }
+        : null,
+    payment:
+      paymentStatus && row.payment_submitted_date
+        ? {
+            status: paymentStatus,
+            submittedDate: row.payment_submitted_date,
+            verifiedDate: row.payment_verified_date,
+          }
+        : null,
+  });
+}
+
+/** Manager: submitted and decided quotations (never drafts). Pending first, newest on top. */
 export async function listQuotationsForReview(): Promise<QuotationListItem[]> {
   await requireRole("manager");
   await connection();
@@ -209,7 +310,7 @@ export async function listQuotationsForReview(): Promise<QuotationListItem[]> {
     `SELECT ${LIST_SELECT} ${LIST_FROM}
       WHERE q.status <> 'draft'
       ORDER BY (q.status = 'submitted') DESC,
-               CASE WHEN q.status = 'submitted' THEN q.submitted_at END ASC,
+               CASE WHEN q.status = 'submitted' THEN q.submitted_at END DESC,
                q.decided_at DESC NULLS LAST`,
   );
   return result.rows.map(toListItem);
@@ -275,6 +376,7 @@ export async function loadCustomerChat(user: SessionUser): Promise<{
   personName: string;
   quotations: ChatQuotation[];
   orders: ChatOrder[];
+  messages: ChatMessage[];
 }> {
   const customerId = user.customerId;
   if (user.role !== "customer" || !customerId) {
@@ -373,6 +475,8 @@ export async function loadCustomerChat(user: SessionUser): Promise<{
     personName: user.fullName,
     quotations,
     orders,
+    // Always this customer's own thread (customerId comes from the verified session).
+    messages: await loadMessages(customerId),
   };
 }
 

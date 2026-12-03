@@ -89,11 +89,11 @@ export function PortalShell({ role, children }: { role: Role; children: React.Re
   return (
     <div className="relative isolate min-h-screen lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
       {/* Desktop sidebar */}
-      <aside className="bg-ink-panel text-ink-foreground sticky top-0 hidden h-screen flex-col justify-between gap-6 p-5 lg:flex">
+      <aside className="bg-ink-panel text-ink-foreground sticky top-0 hidden h-screen flex-col justify-between gap-6 border-r border-white/5 p-5 lg:flex">
         <div className="grid gap-7">
           <Link href={PORTAL_HOME[role]} className="flex items-center gap-3 px-1.5 pt-1">
             <BrandMark className="size-10 rounded-xl" />
-            <span className="font-display text-lg leading-tight font-semibold">
+            <span className="text-lg leading-tight font-semibold tracking-tight">
               Silal
               <span className="text-leaf block text-[0.7rem] font-semibold tracking-[0.2em] uppercase">
                 Sales-to-Cash
@@ -152,7 +152,18 @@ export function PortalShell({ role, children }: { role: Role; children: React.Re
         </header>
 
         <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8 lg:py-10">
-          <Suspense fallback={<p className="text-muted-foreground text-sm">Loading…</p>}>
+          <Suspense
+            fallback={
+              <div className="grid gap-4" role="status" aria-label="Loading">
+                <div className="bg-muted h-24 animate-pulse rounded-2xl" />
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <div className="bg-muted h-28 animate-pulse rounded-2xl" />
+                  <div className="bg-muted h-28 animate-pulse rounded-2xl" />
+                  <div className="bg-muted h-28 animate-pulse rounded-2xl" />
+                </div>
+              </div>
+            }
+          >
             <RoleGate role={role}>{children}</RoleGate>
           </Suspense>
         </main>

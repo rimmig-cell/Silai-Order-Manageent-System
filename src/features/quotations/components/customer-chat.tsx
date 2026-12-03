@@ -1,10 +1,13 @@
 "use client";
 
-import { CheckCheck, CreditCard, Download, FileText, Lock, SendHorizontal } from "lucide-react";
+import { CheckCheck, CreditCard, Download, FileText, SendHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { BrandMark } from "@/components/layout/brand-mark";
+import { MAX_MESSAGE_LENGTH } from "@/features/messages/constants";
+import { sendCustomerMessageAction } from "@/features/messages/actions";
+import type { ChatMessage } from "@/features/messages/types";
 import { respondInChatAction } from "@/features/quotations/actions";
 import {
   CAUGHT_UP_TEXT,
@@ -12,6 +15,7 @@ import {
   confirmationText,
   leadForNew,
   leadForNext,
+  messageItem,
   presentQuotation,
   replyLabel,
   type ChatItem,
@@ -76,11 +80,11 @@ function QuoteCard({ quotation, time }: { quotation: ChatQuotation; time: string
   return (
     <div className="flex">
       <div className="w-full max-w-sm overflow-hidden rounded-2xl rounded-tl-sm bg-white text-sm shadow-sm">
-        <div className="flex items-center justify-between gap-3 bg-teal-700 px-4 py-2.5 text-white">
+        <div className="bg-navy flex items-center justify-between gap-3 px-4 py-2.5 text-white">
           <span className="flex items-center gap-2 font-mono text-sm font-semibold">
             <FileText className="size-4" aria-hidden /> {quotation.number}
           </span>
-          <span className="text-[11px] text-teal-50">
+          <span className="text-[11px] text-white/80">
             Valid until {formatDate(quotation.validUntil)}
           </span>
         </div>
@@ -121,7 +125,7 @@ function QuoteCard({ quotation, time }: { quotation: ChatQuotation; time: string
         <div className="flex items-center justify-between border-t px-4 py-2">
           <Link
             href={`/customer/quotations/${quotation.id}`}
-            className="text-xs font-medium text-teal-700 hover:underline"
+            className="text-primary text-xs font-medium hover:underline"
           >
             View full details
           </Link>
@@ -138,6 +142,7 @@ export function CustomerChat({
   initialOpenId,
   quotations,
   initialOrders = [],
+  initialMessages = [],
   firstName,
   customerName,
 }: {
@@ -152,6 +157,8 @@ export function CustomerChat({
   customerName: string;
   /** The customer's sales orders, so payment links and receipts can be sent live. */
   initialOrders?: ChatOrder[];
+  /** Messages already in the thread with the Silal sales team (already part of `initialItems`). */
+  initialMessages?: ChatMessage[];
 }) {
   const [items, setItems] = useState<ChatItem[]>(initialItems);
   const [revealed, setRevealed] = useState(0);
@@ -163,6 +170,8 @@ export function CustomerChat({
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [live, setLive] = useState(true);
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
 
   // Conversation state that must always be current inside timers and async callbacks.
   const queueRef = useRef<string[]>([...initialQueue]);
@@ -174,7 +183,11 @@ export function CustomerChat({
   const ordersRef = useRef<Record<string, ChatOrder>>(
     Object.fromEntries(initialOrders.map((order) => [order.id, order])),
   );
-  const snapshotRef = useRef<(list: ChatQuotation[], orders: ChatOrder[]) => void>(() => {});
+  const snapshotRef = useRef<
+    (list: ChatQuotation[], orders: ChatOrder[], messages: ChatMessage[]) => void
+  >(() => {});
+  // Ids of thread messages already on screen, so polling and sending never show one twice.
+  const messagesSeenRef = useRef<Set<string>>(new Set(initialMessages.map((m) => m.id)));
 
   const typing = revealed < items.length && !isInstant(items[revealed]);
   const reasonFor = reasonForId ? byId[reasonForId] : undefined;
@@ -234,7 +247,30 @@ export function CustomerChat({
   }
 
   // Merge what the server now says (new approvals, answers elsewhere, expiry) into the chat.
-  function applySnapshot(list: ChatQuotation[], orders: ChatOrder[]) {
+  /** Adds thread messages that are not on screen yet (from polling or from our own send). */
+  function mergeMessages(messages: ChatMessage[]) {
+    const fresh = messages.filter((message) => !messagesSeenRef.current.has(message.id));
+    if (fresh.length === 0) return;
+    for (const message of fresh) messagesSeenRef.current.add(message.id);
+    append(...fresh.map(messageItem));
+  }
+
+  async function sendDraft() {
+    const text = draft.trim();
+    if (!text || sending) return;
+    setSending(true);
+    const result = await sendCustomerMessageAction(text);
+    setSending(false);
+    if (result.ok) {
+      setDraft("");
+      mergeMessages([result.message]);
+    } else {
+      say(result.error);
+    }
+  }
+
+  function applySnapshot(list: ChatQuotation[], orders: ChatOrder[], messages: ChatMessage[]) {
+    mergeMessages(messages);
     const known = byIdRef.current;
     const merged = { ...known };
     const fresh: ChatQuotation[] = [];
@@ -324,9 +360,10 @@ export function CustomerChat({
           const data = (await response.json()) as {
             quotations: ChatQuotation[];
             orders?: ChatOrder[];
+            messages?: ChatMessage[];
           };
           setLive(true);
-          snapshotRef.current(data.quotations, data.orders ?? []);
+          snapshotRef.current(data.quotations, data.orders ?? [], data.messages ?? []);
         } catch {
           if (!stopped) setLive(false);
         }
@@ -421,22 +458,22 @@ export function CustomerChat({
       className="shadow-soft mx-auto flex h-[calc(100dvh-9.5rem)] min-h-[34rem] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border bg-white lg:h-[calc(100dvh-7rem)]"
     >
       {/* Header */}
-      <header className="flex items-center gap-3 bg-teal-800 px-4 py-3 text-white">
+      <header className="bg-navy flex items-center gap-3 px-4 py-3 text-white">
         <BrandMark className="size-10 rounded-full" />
         <div className="min-w-0 flex-1 leading-tight">
           <p className="font-semibold">Silal Sales Assistant</p>
-          <p className="flex items-center gap-1.5 text-xs text-teal-100">
+          <p className="flex items-center gap-1.5 text-xs text-white/70">
             <span
               aria-hidden
               className={cn(
                 "size-2 rounded-full",
-                live ? "bg-lime-400 motion-safe:animate-pulse" : "bg-amber-400",
+                live ? "bg-emerald-400 motion-safe:animate-pulse" : "bg-amber-400",
               )}
             />
             {live ? "online · live updates" : "reconnecting…"}
           </p>
         </div>
-        <p className="hidden max-w-[14rem] truncate rounded-full bg-teal-900/60 px-3 py-1 text-xs text-teal-50 sm:block">
+        <p className="hidden max-w-[14rem] truncate rounded-full bg-white/10 px-3 py-1 text-xs text-white/90 sm:block">
           {customerName}
         </p>
       </header>
@@ -447,7 +484,7 @@ export function CustomerChat({
         role="log"
         aria-live="polite"
         aria-label="Conversation"
-        className="flex-1 space-y-2.5 overflow-y-auto bg-amber-50/70 [background-image:radial-gradient(oklch(0.8_0.05_100/0.35)_1px,transparent_1px)] [background-size:18px_18px] px-3 py-4 sm:px-5"
+        className="bg-secondary/60 flex-1 space-y-2.5 overflow-y-auto [background-image:radial-gradient(oklch(0.7_0.03_255/0.22)_1px,transparent_1px)] [background-size:18px_18px] px-3 py-4 sm:px-5"
       >
         {items.slice(0, revealed).map((item) => {
           switch (item.kind) {
@@ -484,7 +521,7 @@ export function CustomerChat({
                           type="button"
                           onClick={() => choose(current, "accept")}
                           disabled={busy || current.expired}
-                          className="w-full py-2.5 text-center text-sm font-medium text-teal-700 transition-colors hover:bg-teal-50 focus-visible:bg-teal-50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+                          className="text-primary hover:bg-accent focus-visible:bg-accent w-full py-2.5 text-center text-sm font-medium transition-colors focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           Accept Quotation
                         </button>
@@ -509,14 +546,14 @@ export function CustomerChat({
                     {item.variant === "receipt" ? (
                       <a
                         href={item.href}
-                        className="inline-flex items-center gap-2 rounded-full bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 focus-visible:ring-3 focus-visible:ring-teal-500/50 focus-visible:outline-none"
+                        className="bg-primary hover:bg-primary/90 focus-visible:ring-ring/50 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-white focus-visible:ring-3 focus-visible:outline-none"
                       >
                         <Download className="size-4" aria-hidden /> {item.label}
                       </a>
                     ) : (
                       <Link
                         href={item.href as `/customer/orders/${string}/pay`}
-                        className="inline-flex items-center gap-2 rounded-full bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 focus-visible:ring-3 focus-visible:ring-teal-500/50 focus-visible:outline-none"
+                        className="bg-primary hover:bg-primary/90 focus-visible:ring-ring/50 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-white focus-visible:ring-3 focus-visible:outline-none"
                       >
                         <CreditCard className="size-4" aria-hidden /> {item.label}
                       </Link>
@@ -525,10 +562,24 @@ export function CustomerChat({
                   </div>
                 </div>
               );
+            case "staff":
+              return (
+                <div key={item.id} className="flex">
+                  <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-white px-3.5 py-2 text-sm shadow-sm">
+                    <p className="text-primary text-xs font-semibold">
+                      {item.senderName} · Silal sales team
+                    </p>
+                    <p className="mt-0.5 [overflow-wrap:anywhere] whitespace-pre-wrap">
+                      {item.text}
+                    </p>
+                    <Time value={item.time} />
+                  </div>
+                </div>
+              );
             case "me":
               return (
                 <div key={item.id} className="flex justify-end">
-                  <div className="max-w-[80%] rounded-2xl rounded-tr-sm bg-lime-200 px-3.5 py-2 text-sm shadow-sm">
+                  <div className="max-w-[80%] rounded-2xl rounded-tr-sm bg-emerald-100 px-3.5 py-2 text-sm [overflow-wrap:anywhere] whitespace-pre-wrap shadow-sm">
                     {item.text}
                     <Time value={item.time} ticks />
                   </div>
@@ -573,7 +624,7 @@ export function CustomerChat({
           <button
             type="submit"
             aria-label="Send reason"
-            className="flex size-10 items-center justify-center rounded-full bg-teal-700 text-white hover:bg-teal-800 focus-visible:ring-3 focus-visible:ring-teal-500/50 focus-visible:outline-none"
+            className="bg-primary hover:bg-primary/90 focus-visible:ring-ring/50 flex size-10 items-center justify-center rounded-full text-white focus-visible:ring-3 focus-visible:outline-none"
           >
             <SendHorizontal className="size-5" aria-hidden />
           </button>
@@ -586,13 +637,31 @@ export function CustomerChat({
           </button>
         </form>
       ) : (
-        <div
-          role="note"
-          className="text-muted-foreground flex items-center justify-center gap-2 border-t bg-stone-100 px-4 py-3.5 text-xs"
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void sendDraft();
+          }}
+          className="flex items-center gap-2 border-t bg-stone-100 px-3 py-3"
         >
-          <Lock className="size-3.5" aria-hidden /> Use the reply buttons above to respond. Your
-          answer is recorded securely.
-        </div>
+          <input
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            maxLength={MAX_MESSAGE_LENGTH}
+            aria-label="Message the Silal sales team"
+            placeholder="Message the Silal sales team"
+            autoComplete="off"
+            className="focus-visible:ring-ring/50 h-10 flex-1 rounded-full border bg-white px-4 text-sm outline-none focus-visible:ring-3"
+          />
+          <button
+            type="submit"
+            disabled={sending || draft.trim() === ""}
+            aria-label="Send message"
+            className="bg-primary hover:bg-primary/90 focus-visible:ring-ring/50 flex size-10 items-center justify-center rounded-full text-white focus-visible:ring-3 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <SendHorizontal className="size-5" aria-hidden />
+          </button>
+        </form>
       )}
     </section>
   );

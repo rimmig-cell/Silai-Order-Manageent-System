@@ -48,7 +48,7 @@ async function PortalLogin({ params }: { params: Promise<{ portal: string }> }) 
           <p className="text-leaf mt-8 text-sm font-semibold tracking-widest uppercase">
             {theme.tagline}
           </p>
-          <h1 className="font-display mt-2 text-5xl leading-tight font-semibold">
+          <h1 className="mt-2 text-4xl leading-tight font-semibold tracking-tight xl:text-5xl">
             {ROLE_LABELS[role]} portal
           </h1>
           <p className="mt-4 max-w-md text-lg text-white/70">{theme.description}</p>
@@ -71,13 +71,13 @@ async function PortalLogin({ params }: { params: Promise<{ portal: string }> }) 
       <main className="bg-glow flex flex-col items-center justify-center gap-6 p-6">
         <Link href="/" className="flex items-center gap-2 lg:hidden">
           <BrandMark className="size-9 rounded-xl" />
-          <span className="font-display text-primary text-lg font-semibold">
+          <span className="text-navy text-lg font-semibold tracking-tight">
             Silal Sales-to-Cash
           </span>
         </Link>
 
-        <div className="bg-card shadow-soft w-full max-w-md rounded-3xl border p-8">
-          <h2 className="font-display text-3xl font-semibold">
+        <div className="bg-card shadow-soft w-full max-w-md rounded-2xl border p-8">
+          <h2 className="text-navy text-2xl font-semibold tracking-tight">
             {usePicker ? "Who are you?" : "Welcome back"}
           </h2>
           <p className="text-muted-foreground mt-1 text-sm">

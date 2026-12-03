@@ -118,13 +118,23 @@ export function SalesProductsTable({ products }: { products: SalesProduct[] }) {
           <TableHead scope="col">Category</TableHead>
           <TableHead scope="col">Unit</TableHead>
           <TableHead scope="col">Selling price</TableHead>
+          <TableHead scope="col">
+            <span className="sr-only">Actions</span>
+          </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {products.map((product) => (
           <TableRow key={product.id}>
             <TableCell className="font-mono text-xs">{product.sku}</TableCell>
-            <TableCell className="font-medium">{product.name}</TableCell>
+            <TableCell className="font-medium">
+              <Link
+                href={`/user/products/${product.id}`}
+                className="text-primary underline-offset-4 hover:underline"
+              >
+                {product.name}
+              </Link>
+            </TableCell>
             <TableCell>
               <Pill tone={product.category === "seed" ? "gold" : "lime"}>
                 {PRODUCT_CATEGORY_LABELS[product.category]}
@@ -133,6 +143,14 @@ export function SalesProductsTable({ products }: { products: SalesProduct[] }) {
             <TableCell>{product.unit}</TableCell>
             <TableCell>
               <SellingPrices product={product} />
+            </TableCell>
+            <TableCell className="text-right">
+              <Link
+                href={`/user/products/${product.id}`}
+                className={buttonVariants({ variant: "outline", size: "sm" })}
+              >
+                Price history<span className="sr-only"> of {product.name}</span>
+              </Link>
             </TableCell>
           </TableRow>
         ))}

@@ -1,3 +1,4 @@
+import { MessageCircle } from "lucide-react";
 import Link from "next/link";
 
 import { EmptyState } from "@/components/ui/empty-state";
@@ -50,14 +51,29 @@ export function CustomersTable({
                 <span className="sr-only">Actions</span>
               </TableHead>
             </>
-          ) : null}
+          ) : (
+            <TableHead scope="col">
+              <span className="sr-only">Actions</span>
+            </TableHead>
+          )}
         </TableRow>
       </TableHeader>
       <TableBody>
         {customers.map((customer) => (
           <TableRow key={customer.id} className={cn(!customer.isActive && "opacity-60")}>
             <TableCell className="font-mono text-xs">{customer.code}</TableCell>
-            <TableCell className="font-medium">{customer.name}</TableCell>
+            <TableCell className="font-medium">
+              {manageable ? (
+                customer.name
+              ) : (
+                <Link
+                  href={`/user/customers/${customer.id}`}
+                  className="text-primary underline-offset-4 hover:underline"
+                >
+                  {customer.name}
+                </Link>
+              )}
+            </TableCell>
             <TableCell>{CUSTOMER_TYPE_LABELS[customer.customerType]}</TableCell>
             <TableCell>{customer.phone}</TableCell>
             <TableCell>{customer.farmName ?? "—"}</TableCell>
@@ -88,7 +104,25 @@ export function CustomersTable({
                   </div>
                 </TableCell>
               </>
-            ) : null}
+            ) : (
+              <TableCell>
+                <div className="flex justify-end gap-2">
+                  <Link
+                    href={`/user/customers/${customer.id}`}
+                    className={buttonVariants({ variant: "outline", size: "sm" })}
+                  >
+                    View<span className="sr-only"> {customer.name}</span>
+                  </Link>
+                  <Link
+                    href={`/user/customers/${customer.id}/chat`}
+                    className={buttonVariants({ size: "sm" })}
+                  >
+                    <MessageCircle aria-hidden /> Chat
+                    <span className="sr-only"> with {customer.name}</span>
+                  </Link>
+                </div>
+              </TableCell>
+            )}
           </TableRow>
         ))}
       </TableBody>

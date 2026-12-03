@@ -51,7 +51,7 @@ export function PaymentPanel({
     body = `Your ${pending.number} is waiting for our team to verify it. We will update this page as soon as it is done.`;
   } else if (order.status === "approved") {
     icon = CreditCard;
-    tone = "border-teal-600/40 bg-teal-50";
+    tone = "border-blue-700/30 bg-blue-50";
     title = `Ready to pay ${formatAED(order.totalFils)}`;
     body = "Your order is approved. Pay by card (simulated demo), bank transfer, cheque or PDC.";
     action = (

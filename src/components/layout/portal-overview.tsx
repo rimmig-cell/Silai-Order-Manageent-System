@@ -19,7 +19,7 @@ async function Banner({ role, summary }: { role: Role; summary: string }) {
   return (
     <section
       aria-label="Welcome"
-      className="bg-ink-panel text-ink-foreground shadow-soft relative overflow-hidden rounded-3xl p-7 sm:p-10"
+      className="bg-ink-panel text-ink-foreground shadow-soft relative overflow-hidden rounded-2xl p-7 sm:p-9"
     >
       {/* Decorative field rings */}
       <span
@@ -54,10 +54,10 @@ async function Banner({ role, summary }: { role: Role; summary: string }) {
           {ROLE_LABELS[role]} portal
           <span className="font-normal tracking-normal text-white/45 normal-case">· {today}</span>
         </p>
-        <h1 className="font-display mt-3 text-3xl font-semibold tracking-tight sm:text-5xl">
+        <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
           Welcome, {firstName}
         </h1>
-        <p className="mt-3 max-w-2xl text-base text-white/75 sm:text-lg">{summary}</p>
+        <p className="mt-3 max-w-2xl text-base text-white/75">{summary}</p>
         <p className="mt-5 text-xs text-white/45">
           Signed in as {user.fullName} · {user.email}
         </p>

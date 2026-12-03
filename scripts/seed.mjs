@@ -383,10 +383,27 @@ try {
       `INSERT INTO products
          (sku, name, category, unit, description, cost_price_fils, selling_price_fils, selling_price_transport_fils)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-       ON CONFLICT (sku) DO NOTHING`,
+       ON CONFLICT (sku) DO NOTHING
+       RETURNING id`,
       [p.sku, p.name, p.category, p.unit, p.description, p.cost, p.sell, p.sellTransport ?? null],
     );
     productsInserted += result.rowCount ?? 0;
+    // Only newly inserted products get opening entries in their price history.
+    for (const { id } of result.rows) {
+      const prices = [
+        ["cost", p.cost],
+        ["selling", p.sell],
+        ["selling_transport", p.sellTransport ?? null],
+      ];
+      for (const [type, fils] of prices) {
+        if (fils === null) continue;
+        await client.query(
+          `INSERT INTO product_prices (product_id, price_type, new_price_fils, changed_by_name)
+           VALUES ($1, $2, $3, 'Opening price')`,
+          [id, type, fils],
+        );
+      }
+    }
   }
   console.log(`Seeded ${productsInserted} new demo product(s).`);
 

@@ -9,6 +9,7 @@ import {
   Package,
   ShoppingBag,
   Truck,
+  UserPlus,
   Users,
   Wallet,
   type LucideIcon,
@@ -28,6 +29,7 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   orders: ShoppingBag,
   payments: Wallet,
   chat: MessageCircle,
+  leads: UserPlus,
   list: List,
 };
 
@@ -63,17 +65,20 @@ export function NavLinks({
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex items-center gap-3 font-medium whitespace-nowrap outline-offset-2 transition-colors",
-              sidebar ? "rounded-xl px-3.5 py-2.5 text-sm" : "rounded-full px-3.5 py-1.5",
+              "relative flex items-center gap-3 font-medium whitespace-nowrap outline-offset-2 transition-colors",
+              sidebar ? "rounded-lg px-3.5 py-2.5 text-sm" : "rounded-full px-3.5 py-1.5",
               sidebar
                 ? active
-                  ? "bg-white/12 text-white shadow-inner ring-1 ring-white/15"
-                  : "text-white/65 hover:bg-white/8 hover:text-white"
+                  ? "bg-white/10 text-white"
+                  : "text-white/65 hover:bg-white/6 hover:text-white"
                 : active
-                  ? "bg-primary text-primary-foreground shadow-sm"
+                  ? "bg-navy text-white shadow-sm"
                   : "text-muted-foreground hover:bg-secondary hover:text-secondary-foreground",
             )}
           >
+            {sidebar && active ? (
+              <span aria-hidden className="bg-leaf absolute inset-y-2 left-0 w-1 rounded-r-full" />
+            ) : null}
             <Icon
               className={cn("size-[1.05rem] shrink-0", sidebar && active && "text-leaf")}
               aria-hidden

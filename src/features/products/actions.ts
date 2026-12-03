@@ -4,20 +4,37 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { idSchema, productSchema, setActiveSchema } from "@/features/products/schemas";
+import { priceChanges, type PriceSet } from "@/features/products/prices";
+import { recordPriceChanges } from "@/features/products/record-prices";
+import {
+  idSchema,
+  productSchema,
+  setActiveSchema,
+  type ProductInput,
+} from "@/features/products/schemas";
 import { requireRole } from "@/server/auth/session";
-import { query } from "@/server/db/client";
+import { query, withTransaction } from "@/server/db/client";
 import { isUniqueViolation } from "@/server/db/errors";
 import { formValues, type ActionState } from "@/types/action-state";
 
 const GENERIC_ERROR = "Something went wrong saving the product. Please try again.";
 const DUPLICATE_SKU = { sku: ["This SKU is already used by another product."] };
 
+type PriceRow = {
+  cost_price_fils: number;
+  selling_price_fils: number;
+  selling_price_transport_fils: number | null;
+};
+
+function toPriceSet(p: ProductInput): PriceSet {
+  return { cost: p.costPrice, selling: p.sellingPrice, selling_transport: p.sellingPriceTransport };
+}
+
 export async function createProductAction(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  await requireRole("admin");
+  const user = await requireRole("admin");
 
   const parsed = productSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
@@ -30,21 +47,27 @@ export async function createProductAction(
   const p = parsed.data;
 
   try {
-    await query(
-      `INSERT INTO products
-         (sku, name, category, unit, description, cost_price_fils, selling_price_fils, selling_price_transport_fils)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-      [
-        p.sku,
-        p.name,
-        p.category,
-        p.unit,
-        p.description,
-        p.costPrice,
-        p.sellingPrice,
-        p.sellingPriceTransport,
-      ],
-    );
+    await withTransaction(async (client) => {
+      const inserted = await client.query<{ id: string }>(
+        `INSERT INTO products
+           (sku, name, category, unit, description, cost_price_fils, selling_price_fils, selling_price_transport_fils)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         RETURNING id`,
+        [
+          p.sku,
+          p.name,
+          p.category,
+          p.unit,
+          p.description,
+          p.costPrice,
+          p.sellingPrice,
+          p.sellingPriceTransport,
+        ],
+      );
+      const id = inserted.rows[0]?.id;
+      if (!id) throw new Error("Product insert returned no id.");
+      await recordPriceChanges(client, id, priceChanges(null, toPriceSet(p)), user);
+    });
   } catch (error) {
     if (isUniqueViolation(error)) {
       return { status: "error", fieldErrors: DUPLICATE_SKU, values: formValues(formData) };
@@ -62,7 +85,7 @@ export async function updateProductAction(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  await requireRole("admin");
+  const user = await requireRole("admin");
 
   if (!idSchema.safeParse(id).success) return { status: "error", message: "Product not found." };
   const parsed = productSchema.safeParse(Object.fromEntries(formData));
@@ -76,25 +99,46 @@ export async function updateProductAction(
   const p = parsed.data;
 
   try {
-    const result = await query(
-      `UPDATE products SET
-         sku = $2, name = $3, category = $4, unit = $5, description = $6,
-         cost_price_fils = $7, selling_price_fils = $8, selling_price_transport_fils = $9,
-         updated_at = now()
-       WHERE id = $1`,
-      [
-        id,
-        p.sku,
-        p.name,
-        p.category,
-        p.unit,
-        p.description,
-        p.costPrice,
-        p.sellingPrice,
-        p.sellingPriceTransport,
-      ],
-    );
-    if (result.rowCount === 0) return { status: "error", message: "Product not found." };
+    const found = await withTransaction(async (client) => {
+      // Lock the row so two saves cannot both record a change from the same old price.
+      const current = await client.query<PriceRow>(
+        `SELECT cost_price_fils, selling_price_fils, selling_price_transport_fils
+           FROM products WHERE id = $1 FOR UPDATE`,
+        [id],
+      );
+      const before = current.rows[0];
+      if (!before) return false;
+
+      await client.query(
+        `UPDATE products SET
+           sku = $2, name = $3, category = $4, unit = $5, description = $6,
+           cost_price_fils = $7, selling_price_fils = $8, selling_price_transport_fils = $9,
+           updated_at = now()
+         WHERE id = $1`,
+        [
+          id,
+          p.sku,
+          p.name,
+          p.category,
+          p.unit,
+          p.description,
+          p.costPrice,
+          p.sellingPrice,
+          p.sellingPriceTransport,
+        ],
+      );
+      const changes = priceChanges(
+        {
+          cost: before.cost_price_fils,
+          selling: before.selling_price_fils,
+          selling_transport: before.selling_price_transport_fils,
+        },
+        toPriceSet(p),
+      );
+      await recordPriceChanges(client, id, changes, user);
+      return true;
+    });
+    if (!found) return { status: "error", message: "Product not found." };
   } catch (error) {
     if (isUniqueViolation(error)) {
       return { status: "error", fieldErrors: DUPLICATE_SKU, values: formValues(formData) };

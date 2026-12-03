@@ -6,14 +6,18 @@ import { Suspense } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { deleteDraftAction, submitQuotationAction } from "@/features/quotations/actions";
+import { QuotationProgressTracker } from "@/features/quotations/components/quotation-progress";
 import { QuotationSummary } from "@/features/quotations/components/quotation-summary";
-import { getMyQuotation } from "@/features/quotations/queries";
+import { getMyQuotation, getMyQuotationProgress } from "@/features/quotations/queries";
 
 export const metadata: Metadata = { title: "Quotation | Silal Sales-to-Cash" };
 
 async function QuotationView({ params }: { params: Promise<{ quotationId: string }> }) {
   const { quotationId } = await params;
-  const quotation = await getMyQuotation(quotationId);
+  const [quotation, progress] = await Promise.all([
+    getMyQuotation(quotationId),
+    getMyQuotationProgress(quotationId),
+  ]);
   if (!quotation) notFound();
 
   const isDraft = quotation.status === "draft";
@@ -29,11 +33,8 @@ async function QuotationView({ params }: { params: Promise<{ quotationId: string
         }
       />
 
-      {quotation.status === "submitted" && !quotation.isExpired ? (
-        <p role="status" className="bg-muted mb-4 rounded-md p-3 text-sm">
-          Submitted for approval. A manager will review it.
-        </p>
-      ) : null}
+      {progress ? <QuotationProgressTracker progress={progress} /> : null}
+
       {quotation.isExpired ? (
         <p role="alert" className="text-destructive mb-4 rounded-md border p-3 text-sm">
           This quotation has expired (valid for 5 days from the issue date).

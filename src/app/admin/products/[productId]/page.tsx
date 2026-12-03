@@ -5,13 +5,17 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/ui/page-header";
 import { updateProductAction } from "@/features/products/actions";
 import { ProductForm } from "@/features/products/components/product-form";
-import { getProduct } from "@/features/products/queries";
+import { ProductPrices } from "@/features/products/components/product-prices";
+import { getProduct, listPriceHistory } from "@/features/products/queries";
 
 export const metadata: Metadata = { title: "Edit product | Silal Sales-to-Cash" };
 
 async function EditProduct({ params }: { params: Promise<{ productId: string }> }) {
   const { productId } = await params;
-  const product = await getProduct(productId);
+  const [product, history] = await Promise.all([
+    getProduct(productId),
+    listPriceHistory(productId),
+  ]);
   if (!product) notFound();
 
   return (
@@ -22,6 +26,16 @@ async function EditProduct({ params }: { params: Promise<{ productId: string }> 
         product={product}
         submitLabel="Save changes"
       />
+      <div className="mt-10">
+        <ProductPrices
+          current={{
+            selling: product.sellingFils,
+            selling_transport: product.sellingTransportFils,
+            cost: product.costFils,
+          }}
+          history={history}
+        />
+      </div>
     </>
   );
 }

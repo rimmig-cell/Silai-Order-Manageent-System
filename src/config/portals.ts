@@ -2,6 +2,11 @@ import { ClipboardList, Handshake, ShieldCheck, Users, type LucideIcon } from "l
 
 import type { Role } from "@/features/auth/constants";
 
+// One shared look for all four portals (navy + green); portals differ by icon and copy only.
+const PORTAL_GRADIENT = "from-emerald-500 to-emerald-700";
+const PORTAL_TINT = "bg-secondary";
+const PORTAL_ACCENT_TEXT = "text-secondary-foreground";
+
 /** Visual identity and copy for each portal (used on the home page, login and dashboards). */
 export const PORTAL_THEME: Record<
   Role,
@@ -27,9 +32,9 @@ export const PORTAL_THEME: Record<
       "Manage farmers and customers",
       "Set delivery charges",
     ],
-    gradient: "from-emerald-600 to-green-800",
-    tint: "bg-emerald-50",
-    accentText: "text-emerald-800",
+    gradient: PORTAL_GRADIENT,
+    tint: PORTAL_TINT,
+    accentText: PORTAL_ACCENT_TEXT,
   },
   user: {
     icon: ClipboardList,
@@ -40,9 +45,9 @@ export const PORTAL_THEME: Record<
       "Quote with delivery, 5% VAT and 5-day validity",
       "Submit for manager approval",
     ],
-    gradient: "from-lime-500 to-emerald-600",
-    tint: "bg-lime-50",
-    accentText: "text-lime-900",
+    gradient: PORTAL_GRADIENT,
+    tint: PORTAL_TINT,
+    accentText: PORTAL_ACCENT_TEXT,
   },
   manager: {
     icon: Users,
@@ -53,9 +58,9 @@ export const PORTAL_THEME: Record<
       "Check margin before you approve",
       "Verify payments and issue receipts",
     ],
-    gradient: "from-amber-400 to-orange-500",
-    tint: "bg-amber-50",
-    accentText: "text-amber-900",
+    gradient: PORTAL_GRADIENT,
+    tint: PORTAL_TINT,
+    accentText: PORTAL_ACCENT_TEXT,
   },
   customer: {
     icon: Handshake,
@@ -66,8 +71,8 @@ export const PORTAL_THEME: Record<
       "Accept or reject with one click",
       "Your response is recorded securely",
     ],
-    gradient: "from-teal-500 to-cyan-700",
-    tint: "bg-teal-50",
-    accentText: "text-teal-900",
+    gradient: PORTAL_GRADIENT,
+    tint: PORTAL_TINT,
+    accentText: PORTAL_ACCENT_TEXT,
   },
 };

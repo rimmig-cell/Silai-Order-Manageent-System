@@ -12,6 +12,7 @@ export type NavIcon =
   | "orders"
   | "payments"
   | "chat"
+  | "leads"
   | "list";
 
 export type NavItem = { href: Route; label: string; icon: NavIcon };
@@ -27,6 +28,7 @@ export const PORTAL_NAV: Record<Role, NavItem[]> = {
   user: [
     { href: "/user", label: "Overview", icon: "dashboard" },
     { href: "/user/products", label: "Products", icon: "products" },
+    { href: "/user/leads", label: "Leads", icon: "leads" },
     { href: "/user/customers", label: "Customers", icon: "customers" },
     { href: "/user/quotations", label: "Quotations", icon: "quotations" },
   ],

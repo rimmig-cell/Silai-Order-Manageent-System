@@ -95,6 +95,34 @@ visible, so it follows what happens elsewhere without a refresh:
 
 The endpoint returns only the signed-in customer's own approved quotations (no internal notes),
 answers 401 to everyone else and is never cached.
+
+**Leads (User portal only).** A sales user records a prospective customer with **New lead** (on
+Leads, Customers or the overview). A lead follows a fixed path: **New → In progress → Qualified or
+Disqualified**. Stages cannot be skipped or reopened, disqualifying needs a reason, and every move
+is kept in the stage history. Qualifying creates the customer record. Duplicates are blocked on
+phone (any format), email, and name within the same emirate, against all customers and open leads;
+disqualified leads do not block a new enquiry. Each user sees only their own leads (migration 013).
+
+**Product price history.** Prices are child records of a product (`product_prices`, migration
+014): each change stores the old price, the new price, who made it and when. Users open a product
+from **Products** to see current, old and new selling prices (read-only, never cost). Admins see
+the same, including cost, below the product edit form. History starts when migration 014 runs:
+existing products get their then-current prices as the opening entry.
+
+**Quotation progress (User portal only).** Opening a quotation shows a five-stage tracker at the
+top: **Quotation preparation → Manager approval → Customer acceptance → Sales order approval →
+Payment**, with the current stage, completion dates and the next step. Rejected, declined and
+expired quotations show where they stopped; a rejected or failed payment shows "Action needed".
+
+**Customer history and chat (User portal).** In **Customers**, a sales user opens a customer to see
+their profile, the quotations the user prepared for them and the customer's order history
+(read-only, never cost or margin). **Chat with customer** opens the same WhatsApp-style screen the
+customer uses. Messages are stored in the `customer_messages` table (migration 012), one thread per
+customer. The customer sees the sales team's messages in their own chat as soon as they sign in
+(or within 4 seconds if already open) and can reply from the message box at the bottom; the user
+sees replies live through `GET /api/user/customers/[customerId]/messages`, which is only served to
+sales users. A customer can only ever read and write their own thread.
+
 **Rules and data**
 
 - A customer login is linked to exactly **one** customer record (`users.customer_id`, enforced by

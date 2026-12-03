@@ -17,13 +17,9 @@ export function QuickLink({
   return (
     <Link
       href={href}
-      className="group bg-card hover:border-primary/40 shadow-soft relative flex items-center gap-4 overflow-hidden rounded-2xl border p-5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg"
+      className="group bg-card shadow-soft hover:border-primary/40 relative flex items-center gap-4 overflow-hidden rounded-2xl border p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
     >
-      <span
-        aria-hidden
-        className="from-primary/0 to-primary/[0.06] absolute inset-0 bg-gradient-to-r opacity-0 transition-opacity group-hover:opacity-100"
-      />
-      <span className="bg-secondary text-secondary-foreground group-hover:bg-primary group-hover:text-primary-foreground relative flex size-12 shrink-0 items-center justify-center rounded-xl transition-colors">
+      <span className="bg-secondary text-navy group-hover:bg-navy relative flex size-12 shrink-0 items-center justify-center rounded-xl transition-colors group-hover:text-white">
         <Icon className="size-6" aria-hidden />
       </span>
       <span className="relative min-w-0 flex-1">

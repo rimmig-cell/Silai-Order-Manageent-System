@@ -67,6 +67,19 @@ export async function listActiveCustomers(): Promise<Customer[]> {
   return result.rows.map(toCustomer);
 }
 
+/** User (read-only): one active customer, or null if the id is invalid / not found / inactive. */
+export async function getActiveCustomerForUser(id: string): Promise<Customer | null> {
+  await requireRole("user");
+  await connection();
+  if (!idSchema.safeParse(id).success) return null;
+  const result = await query<CustomerRow>(
+    `SELECT ${COLUMNS} FROM customers WHERE id = $1 AND is_active`,
+    [id],
+  );
+  const row = result.rows[0];
+  return row ? toCustomer(row) : null;
+}
+
 /** Admin: one customer for the edit form, or null if the id is invalid / not found. */
 export async function getCustomer(id: string): Promise<Customer | null> {
   await requireRole("admin");

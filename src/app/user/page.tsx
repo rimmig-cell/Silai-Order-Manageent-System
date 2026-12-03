@@ -4,6 +4,7 @@ import {
   FilePlus2,
   Hourglass,
   Package,
+  UserPlus,
   Users,
   Wallet,
 } from "lucide-react";
@@ -62,15 +63,26 @@ export default function UserPage() {
       role="user"
       summary="Create accurate quotations for your customers and send them for manager approval."
     >
-      <Link
-        href="/user/quotations/new"
-        className={cn(
-          buttonVariants({ size: "lg" }),
-          "shadow-soft h-12 w-fit rounded-full px-7 text-base",
-        )}
-      >
-        <FilePlus2 className="size-5" aria-hidden /> New quotation
-      </Link>
+      <div className="flex flex-wrap gap-3">
+        <Link
+          href="/user/quotations/new"
+          className={cn(
+            buttonVariants({ size: "lg" }),
+            "shadow-soft h-12 w-fit rounded-full px-7 text-base",
+          )}
+        >
+          <FilePlus2 className="size-5" aria-hidden /> New quotation
+        </Link>
+        <Link
+          href="/user/leads/new"
+          className={cn(
+            buttonVariants({ variant: "outline", size: "lg" }),
+            "h-12 w-fit rounded-full px-7 text-base",
+          )}
+        >
+          <UserPlus className="size-5" aria-hidden /> New lead
+        </Link>
+      </div>
 
       <Suspense fallback={<div className="bg-muted h-32 animate-pulse rounded-2xl" />}>
         <UserStats />

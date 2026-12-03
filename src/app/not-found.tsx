@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 export default function NotFound() {
   return (
     <main className="bg-glow flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
-      <span className="flex size-16 items-center justify-center rounded-3xl bg-gradient-to-br from-emerald-500 to-green-800 text-white shadow-lg">
+      <span className="flex size-16 items-center justify-center rounded-3xl bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-lg">
         <Sprout className="size-8" aria-hidden />
       </span>
       <p className="text-primary text-sm font-semibold tracking-widest uppercase">Error 404</p>

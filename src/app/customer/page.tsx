@@ -9,7 +9,7 @@ import { getMyCustomerChat } from "@/features/quotations/queries";
 export const metadata: Metadata = { title: "My quotations | Silal Sales-to-Cash" };
 
 async function Chat() {
-  const { customerName, personName, quotations, orders } = await getMyCustomerChat();
+  const { customerName, personName, quotations, orders, messages } = await getMyCustomerChat();
   const firstName = personName.split(" ")[0] ?? personName;
 
   // Computed on the server (UAE time) so the first paint matches what the browser hydrates.
@@ -30,6 +30,7 @@ async function Chat() {
   const chat = buildInitialChat({
     quotations,
     orders,
+    messages,
     firstName,
     customerName,
     now,
@@ -45,6 +46,7 @@ async function Chat() {
         initialOpenId={chat.openId}
         quotations={quotations}
         initialOrders={orders}
+        initialMessages={messages}
         firstName={firstName}
         customerName={customerName}
       />

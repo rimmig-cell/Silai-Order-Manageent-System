@@ -60,7 +60,7 @@ export function QuotationSummary({
           aria-labelledby="customer-response-heading"
           className={
             quotation.customerResponse === "accepted"
-              ? "rounded-lg border border-teal-600/40 bg-teal-50 p-4 text-sm"
+              ? "rounded-lg border border-blue-700/30 bg-blue-50 p-4 text-sm"
               : "border-destructive/40 bg-destructive/5 rounded-lg border p-4 text-sm"
           }
         >
@@ -75,7 +75,7 @@ export function QuotationSummary({
             <p className="mt-1 whitespace-pre-wrap">{quotation.customerComment}</p>
           ) : null}
           {quotation.salesOrderEligible ? (
-            <p className="mt-2 inline-flex items-center gap-1.5 font-medium text-teal-900">
+            <p className="mt-2 inline-flex items-center gap-1.5 font-medium text-blue-900">
               <CheckCircle2 className="size-4" aria-hidden /> Eligible for sales order creation
             </p>
           ) : null}

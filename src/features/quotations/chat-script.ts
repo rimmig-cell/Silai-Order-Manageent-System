@@ -4,6 +4,7 @@
 // The assistant presents ONE quotation at a time and then waits for the customer to click
 // Accept or Reject. It only moves on to the next one after the customer has answered.
 
+import type { ChatMessage } from "@/features/messages/types";
 import type { CustomerResponse } from "@/features/quotations/constants";
 import { formatDate, formatDateTime } from "@/lib/date";
 import { formatAED } from "@/lib/money";
@@ -43,6 +44,8 @@ export type ChatItem =
   /** The question for one quotation. Its buttons read the quotation's LIVE state by id. */
   | { id: string; kind: "ask"; quotationId: string; time: string }
   | { id: string; kind: "me"; text: string; time: string }
+  /** A free-text message written by a Silal sales user. */
+  | { id: string; kind: "staff"; senderName: string; text: string; time: string; instant?: boolean }
   /** A tappable link bubble: the payment link, or the receipt download. */
   | {
       id: string;
@@ -85,6 +88,25 @@ function timeOf(dateTime: string | null, fallback: string): string {
 
 export function replyLabel(response: CustomerResponse): string {
   return REPLY_LABEL[response];
+}
+
+/**
+ * A stored thread message as a chat bubble: the sales team's messages arrive from the left with
+ * their name, the customer's own messages sit on the right. The id is stable so a message can
+ * never be shown twice.
+ */
+export function messageItem(message: ChatMessage): ChatItem {
+  const time = timeOf(message.at, "");
+  return message.from === "staff"
+    ? {
+        id: `msg-${message.id}`,
+        kind: "staff",
+        senderName: message.senderName,
+        text: message.body,
+        time,
+        instant: true,
+      }
+    : { id: `msg-${message.id}`, kind: "me", text: message.body, time };
 }
 
 /** "Good morning" / "Good afternoon" / "Good evening" for an hour (0-23) in UAE time. */
@@ -157,6 +179,8 @@ export function buildInitialChat(input: {
   quotations: ChatQuotation[];
   /** The customer's sales orders, so payment links and receipts show up in the chat too. */
   orders?: ChatOrder[];
+  /** Earlier messages with the Silal sales team, oldest first. */
+  messages?: ChatMessage[];
   firstName: string;
   customerName: string;
   /** "HH:MM" now in UAE time (from the server, so it matches on hydration). */
@@ -168,6 +192,7 @@ export function buildInitialChat(input: {
 }): InitialChat {
   const { quotations, firstName, customerName, now, dayLabel, greeting } = input;
   const orders = input.orders ?? [];
+  const messageItems = (input.messages ?? []).map(messageItem);
   const pending = quotations.filter((q) => q.customerResponse === null);
   const answered = quotations.filter((q) => q.customerResponse !== null);
 
@@ -188,6 +213,7 @@ export function buildInitialChat(input: {
       time: now,
       text: "You have no approved quotations at the moment. A new one will appear here the moment it is approved, no need to refresh.",
     });
+    items.push(...messageItems);
     return { items, queue: [], openId: null };
   }
 
@@ -224,6 +250,9 @@ export function buildInitialChat(input: {
 
   // Sales orders: payment links (actionable) come before the next quotation question.
   for (const order of orders) items.push(...orderUpdates(undefined, order, now));
+
+  // Messages from the sales team (and the customer's replies) keep their place in the thread.
+  items.push(...messageItems);
 
   if (pending.length === 0) {
     items.push({ id: "caught-up", kind: "bot", time: now, text: CAUGHT_UP_TEXT });

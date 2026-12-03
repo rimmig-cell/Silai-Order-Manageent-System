@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { ChatMessage } from "@/features/messages/types";
 import {
   buildInitialChat,
   type ChatOrder,
@@ -8,8 +9,10 @@ import {
 } from "@/features/quotations/chat-script";
 
 const respond = vi.hoisted(() => vi.fn());
+const sendMessage = vi.hoisted(() => vi.fn());
 
 vi.mock("@/features/quotations/actions", () => ({ respondInChatAction: respond }));
+vi.mock("@/features/messages/actions", () => ({ sendCustomerMessageAction: sendMessage }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
     <a href={href} {...rest}>
@@ -61,14 +64,21 @@ const answered = (overrides: Partial<ChatQuotation> = {}) =>
 // What the live-update endpoint returns; tests change this to simulate things happening elsewhere.
 let snapshot: ChatQuotation[] = [];
 let ordersSnapshot: ChatOrder[] = [];
+let messagesSnapshot: ChatMessage[] = [];
 const fetchMock = vi.fn();
 
-function renderChat(quotations: ChatQuotation[], orders: ChatOrder[] = []) {
+function renderChat(
+  quotations: ChatQuotation[],
+  orders: ChatOrder[] = [],
+  messages: ChatMessage[] = [],
+) {
   snapshot = quotations;
   ordersSnapshot = orders;
+  messagesSnapshot = messages;
   const chat = buildInitialChat({
     quotations,
     orders,
+    messages,
     firstName: "Salem",
     customerName: "Liwa Farm",
     now: "10:30",
@@ -82,6 +92,7 @@ function renderChat(quotations: ChatQuotation[], orders: ChatOrder[] = []) {
       initialOpenId={chat.openId}
       quotations={quotations}
       initialOrders={orders}
+      initialMessages={messages}
       firstName="Salem"
       customerName="Liwa Farm"
     />,
@@ -106,11 +117,16 @@ const REJECT = { name: "Reject Quotation" };
 beforeEach(() => {
   vi.useFakeTimers();
   respond.mockReset();
+  sendMessage.mockReset();
   fetchMock.mockReset();
   fetchMock.mockImplementation(async () => ({
     ok: true,
     status: 200,
-    json: async () => ({ quotations: snapshot, orders: ordersSnapshot }),
+    json: async () => ({
+      quotations: snapshot,
+      orders: ordersSnapshot,
+      messages: messagesSnapshot,
+    }),
   }));
   vi.stubGlobal("fetch", fetchMock);
   Element.prototype.scrollTo = vi.fn();
@@ -399,7 +415,11 @@ describe("CustomerChat live updates", () => {
     fetchMock.mockImplementation(async () => ({
       ok: true,
       status: 200,
-      json: async () => ({ quotations: snapshot, orders: ordersSnapshot }),
+      json: async () => ({
+        quotations: snapshot,
+        orders: ordersSnapshot,
+        messages: messagesSnapshot,
+      }),
     }));
     await pass(10);
     expect(screen.getByText(/online · live updates/)).toBeInTheDocument();
@@ -516,5 +536,79 @@ describe("CustomerChat payment link", () => {
     ordersSnapshot = [order({ status: "rejected" })];
     await pass(10);
     expect(screen.getByText(/was not approved by our manager/)).toBeInTheDocument();
+  });
+});
+
+const staffMessage = (overrides: Partial<ChatMessage> = {}): ChatMessage => ({
+  id: "m1",
+  from: "staff",
+  senderName: "Fatima Al Nuaimi",
+  body: "Hello! Your seedlings are ready for collection.",
+  at: "2026-12-02 09:15",
+  ...overrides,
+});
+
+describe("CustomerChat messages from the sales team", () => {
+  it("shows earlier messages from the sales team with the sender's name", async () => {
+    renderChat([answered()], [], [staffMessage()]);
+    await pass();
+    expect(screen.getByText("Hello! Your seedlings are ready for collection.")).toBeInTheDocument();
+    expect(screen.getByText(/Fatima Al Nuaimi · Silal sales team/)).toBeInTheDocument();
+  });
+
+  it("delivers a new message live, exactly once", async () => {
+    renderChat([answered()]);
+    await pass();
+    expect(screen.queryByText(/ready for collection/)).not.toBeInTheDocument();
+
+    messagesSnapshot = [staffMessage()];
+    await pass(10); // several polls later
+    expect(screen.getAllByText(/ready for collection/)).toHaveLength(1);
+  });
+
+  it("sends the customer's reply and shows it once even though polling returns it too", async () => {
+    const reply = staffMessage({
+      id: "m2",
+      from: "customer",
+      senderName: "Salem Al Mansoori",
+      body: "Thanks, I will come on Sunday.",
+      at: "2026-12-02 09:20",
+    });
+    sendMessage.mockResolvedValue({ ok: true, message: reply });
+    renderChat([answered()]);
+    await pass();
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Message the Silal sales team" }), {
+      target: { value: "Thanks, I will come on Sunday." },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+    });
+
+    expect(sendMessage).toHaveBeenCalledWith("Thanks, I will come on Sunday.");
+    messagesSnapshot = [reply];
+    await pass(10);
+    expect(screen.getAllByText("Thanks, I will come on Sunday.")).toHaveLength(1);
+  });
+
+  it("does not send an empty message", async () => {
+    renderChat([answered()]);
+    await pass();
+    expect(screen.getByRole("button", { name: "Send message" })).toBeDisabled();
+    expect(sendMessage).not.toHaveBeenCalled();
+  });
+
+  it("tells the customer when the message could not be sent", async () => {
+    sendMessage.mockResolvedValue({ ok: false, error: "Your message could not be sent." });
+    renderChat([answered()]);
+    await pass();
+    fireEvent.change(screen.getByRole("textbox", { name: "Message the Silal sales team" }), {
+      target: { value: "Hello" },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+    });
+    await pass(2);
+    expect(screen.getByText("Your message could not be sent.")).toBeInTheDocument();
   });
 });

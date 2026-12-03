@@ -14,8 +14,8 @@ export async function GET() {
   }
 
   try {
-    const { quotations, orders } = await loadCustomerChat(user);
-    return Response.json({ quotations, orders }, { headers: NO_STORE });
+    const { quotations, orders, messages } = await loadCustomerChat(user);
+    return Response.json({ quotations, orders, messages }, { headers: NO_STORE });
   } catch (error) {
     console.error("customer chat refresh failed:", error instanceof Error ? error.message : error);
     return Response.json({ error: "Unavailable" }, { status: 500, headers: NO_STORE });

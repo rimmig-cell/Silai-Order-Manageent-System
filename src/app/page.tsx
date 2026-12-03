@@ -10,9 +10,9 @@ import {
   Truck,
   type LucideIcon,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 
-import { HeroArt } from "@/components/marketing/hero-art";
 import { BrandMark } from "@/components/layout/brand-mark";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { PORTAL_THEME } from "@/config/portals";
@@ -91,7 +91,7 @@ export default function HomePage() {
         <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-3.5">
           <Link href="/" className="flex items-center gap-2.5">
             <BrandMark className="size-9 rounded-xl" />
-            <span className="font-display text-primary text-lg font-semibold">
+            <span className="text-navy text-lg font-semibold tracking-tight">
               Silal Sales-to-Cash
             </span>
           </Link>
@@ -124,7 +124,7 @@ export default function HomePage() {
                 <Sprout className="size-4 text-emerald-600" aria-hidden />
                 Agri-tech sales prototype
               </p>
-              <h1 className="font-display motion-safe:animate-rise mt-6 text-5xl leading-[1.05] font-semibold tracking-tight [animation-delay:100ms] sm:text-6xl lg:text-7xl">
+              <h1 className="text-navy motion-safe:animate-rise mt-6 text-5xl leading-[1.05] font-semibold tracking-tight [animation-delay:100ms] sm:text-6xl lg:text-7xl">
                 From farm quotation to{" "}
                 <span className="text-gradient motion-safe:animate-shimmer">cash</span>, beautifully
                 simple.
@@ -161,7 +161,16 @@ export default function HomePage() {
                 ))}
               </ul>
             </div>
-            <HeroArt />
+            <div className="shadow-soft ring-navy/10 relative mx-auto aspect-[6/5] w-full max-w-xl overflow-hidden rounded-[2rem] ring-1">
+              <Image
+                src="/images/seedling.png"
+                alt="A young green seedling growing from dark soil in warm morning light"
+                fill
+                priority
+                sizes="(min-width: 1024px) 576px, 100vw"
+                className="object-cover object-[60%_50%]"
+              />
+            </div>
           </div>
         </section>
 
@@ -202,7 +211,7 @@ export default function HomePage() {
                 <span className="font-display absolute top-5 right-6 text-5xl font-semibold text-emerald-900/10">
                   {index + 1}
                 </span>
-                <span className="flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-green-700 text-white">
+                <span className="flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-emerald-700 text-white">
                   <step.icon className="size-6" aria-hidden />
                 </span>
                 <h3 className="mt-5 text-lg font-semibold">{step.title}</h3>
