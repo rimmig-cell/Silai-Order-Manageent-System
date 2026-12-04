@@ -1,8 +1,8 @@
+import { ownsCustomer } from "@/features/customers/ownership";
 import { markChatRead } from "@/features/messages/reads";
 import { customerIdSchema } from "@/features/messages/schemas";
 import { loadStaffThread } from "@/features/quotations/staff-thread";
 import { getSession } from "@/server/auth/session";
-import { query } from "@/server/db/client";
 
 const NO_STORE = { "Cache-Control": "no-store" } as const;
 
@@ -22,10 +22,8 @@ export async function GET(_request: Request, context: { params: Promise<{ custom
   }
 
   try {
-    const customer = await query("SELECT 1 FROM customers WHERE id = $1 AND is_active", [
-      customerId,
-    ]);
-    if (customer.rowCount === 0) {
+    // Someone else's customer looks the same as one that does not exist.
+    if (!(await ownsCustomer(user.id, customerId))) {
       return Response.json({ error: "Not found" }, { status: 404, headers: NO_STORE });
     }
     // The chat only asks while it is on screen, so asking means the sales team has seen it.

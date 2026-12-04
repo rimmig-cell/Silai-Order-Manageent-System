@@ -33,8 +33,9 @@ export async function addContactAction(
 
   try {
     const customer = await query<{ phone: string }>(
-      "SELECT phone FROM customers WHERE id = $1 AND is_active",
-      [customerId],
+      `SELECT c.phone FROM customers c JOIN customer_owners o ON o.customer_id = c.id
+        WHERE c.id = $1 AND c.is_active AND o.user_id = $2`,
+      [customerId, user.id],
     );
     const main = customer.rows[0];
     if (!main) return { status: "error", message: "Customer not found.", values };

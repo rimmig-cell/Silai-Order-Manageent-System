@@ -18,7 +18,12 @@ export function CustomerForm({
   action,
   customer,
   submitLabel,
+  owners,
+  ownerId,
 }: {
+  /** Sales users the customer can belong to. */
+  owners: { id: string; name: string }[];
+  ownerId?: string | null;
   action: Action;
   customer?: Customer;
   submitLabel: string;
@@ -67,6 +72,26 @@ export function CustomerForm({
             required
           />
         </FormField>
+        <div className="sm:col-span-2">
+          <FormField id="ownerId" label="Sales user" required error={errors.ownerId?.[0]}>
+            <NativeSelect
+              key={v("ownerId", ownerId)}
+              {...fieldA11y("ownerId", errors.ownerId?.[0])}
+              name="ownerId"
+              defaultValue={v("ownerId", ownerId)}
+              required
+            >
+              <option value="" disabled>
+                Select who looks after this customer…
+              </option>
+              {owners.map((owner) => (
+                <option key={owner.id} value={owner.id}>
+                  {owner.name}
+                </option>
+              ))}
+            </NativeSelect>
+          </FormField>
+        </div>
       </fieldset>
 
       <fieldset className="bg-card shadow-soft grid gap-4 rounded-2xl border p-6 sm:grid-cols-2">

@@ -1,5 +1,6 @@
 "use server";
 
+import { ownsCustomer } from "@/features/customers/ownership";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -49,12 +50,8 @@ export async function createQuotationAction(
 
   let quotationId: string;
   try {
-    const customer = await query<{ id: string }>(
-      "SELECT id FROM customers WHERE id = $1 AND is_active",
-      [input.customerId],
-    );
-    if (customer.rowCount === 0) {
-      return { status: "error", fieldErrors: { customerId: ["Choose an active customer."] } };
+    if (!(await ownsCustomer(user.id, input.customerId))) {
+      return { status: "error", fieldErrors: { customerId: ["Choose one of your customers."] } };
     }
 
     const delivery = await query<{ charge_fils: number }>(

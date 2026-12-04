@@ -49,8 +49,8 @@ type CustomerRecord = {
 };
 
 /**
- * User: the commercial record of one customer. Quotations are only the signed-in user's own;
- * orders are all of the customer's. Cost, margin and staff comments are never selected.
+ * User: the commercial record of one customer: only the signed-in user's own quotations and
+ * the orders that came from them. Cost, margin and staff comments are never selected.
  */
 export async function getCustomerRecord(customerId: string): Promise<CustomerRecord> {
   const user = await requireRole("user");
@@ -102,7 +102,7 @@ export async function listMyReceipts(
 export async function listTopCustomers(
   page: number,
 ): Promise<Paged<{ id: string; name: string; orders: number; paidFils: number }>> {
-  await requireRole("user");
+  const user = await requireRole("user");
   await connection();
   const { rows, info } = await queryPage<{
     id: string;
@@ -113,10 +113,12 @@ export async function listTopCustomers(
     `SELECT c.id, c.name, count(*) AS orders, sum(so.total_fils) AS paid
        FROM sales_orders so
        JOIN customers c ON c.id = so.customer_id
-      WHERE so.status = 'paid' AND c.is_active
+       JOIN quotations q ON q.id = so.quotation_id
+       JOIN customer_owners o ON o.customer_id = c.id AND o.user_id = $1
+      WHERE so.status = 'paid' AND c.is_active AND q.created_by = $1
       GROUP BY c.id, c.name
       ORDER BY paid DESC, c.name, c.id`,
-    [],
+    [user.id],
     page,
   );
   return {
@@ -165,17 +167,19 @@ async function loadRecord(userId: string, customerId: string | null): Promise<Cu
             WHERE sales_order_id = so.id ORDER BY submitted_at DESC LIMIT 1
          ) p ON true
         WHERE ($1::uuid IS NULL OR so.customer_id = $1) AND so.status <> 'draft'
+          AND q.created_by = $2
         ORDER BY so.created_at DESC`,
-      [customerId],
+      [customerId, userId],
     ),
     query<{ name: string; net_fils: string }>(
       `SELECT i.name, sum(i.line_total_fils) AS net_fils
          FROM sales_order_items i
          JOIN sales_orders so ON so.id = i.sales_order_id
+         JOIN quotations q ON q.id = so.quotation_id
         WHERE ($1::uuid IS NULL OR so.customer_id = $1)
-          AND so.status IN ('pending_approval', 'approved', 'paid')
+          AND so.status IN ('pending_approval', 'approved', 'paid') AND q.created_by = $2
         GROUP BY i.name`,
-      [customerId],
+      [customerId, userId],
     ),
   ]);
 

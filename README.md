@@ -174,6 +174,13 @@ customer's Arabic chat is unchanged.
 confirmed payment: completed ones with who and when, the current one, and those remaining. A
 rejected, declined or expired deal shows where it stopped.
 
+**Users and hierarchy.** The Admin adds sales users under **Users → Add new user** (name, job title,
+email, phone, password) and chooses their manager (`staff_profiles`). Every customer belongs to one
+sales user (`customer_owners`, migration 018): a user sees only their own customers, leads, deals,
+chats, contacts and figures. A lead they qualify becomes their customer; the Admin chooses the
+**Sales user** when adding or editing a customer. The product catalogue is shared, and the Manager
+and Admin still see everything. Users cannot yet be edited, deactivated or have passwords reset.
+
 ## Tables and pagination
 
 Every table in all four portals shows 10 rows a page (`PAGE_SIZE` in `src/lib/pagination.ts`). The

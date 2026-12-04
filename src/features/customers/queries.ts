@@ -29,6 +29,9 @@ type CustomerRow = {
 const COLUMNS = `id, code, customer_type, name, contact_person, phone, email, farm_name,
   emirate, location, farm_size_ha, crops, is_active`;
 
+/** Limits a customer query to the sales user whose id is the first parameter. */
+const OWNED = `EXISTS (SELECT 1 FROM customer_owners o WHERE o.customer_id = customers.id AND o.user_id = $1)`;
+
 function isCustomerType(value: string): value is CustomerType {
   return (CUSTOMER_TYPES as readonly string[]).includes(value);
 }
@@ -63,36 +66,37 @@ export async function listCustomers(page: number): Promise<Paged<Customer>> {
   return { items: rows.map(toCustomer), info };
 }
 
-/** User: one page of active customers. */
+/** User: one page of the active customers that belong to the signed-in sales user. */
 export async function listActiveCustomersPage(page: number): Promise<Paged<Customer>> {
-  await requireRole("admin", "user");
+  const user = await requireRole("user");
   await connection();
   const { rows, info } = await queryPage<CustomerRow>(
-    `SELECT ${COLUMNS} FROM customers WHERE is_active ORDER BY name, code`,
-    [],
+    `SELECT ${COLUMNS} FROM customers WHERE is_active AND ${OWNED} ORDER BY name, code`,
+    [user.id],
     page,
   );
   return { items: rows.map(toCustomer), info };
 }
 
-/** Admin and User (read-only): every active customer, for pickers. */
+/** User: every active customer of the signed-in sales user, for pickers. */
 export async function listActiveCustomers(): Promise<Customer[]> {
-  await requireRole("admin", "user");
+  const user = await requireRole("user");
   await connection();
   const result = await query<CustomerRow>(
-    `SELECT ${COLUMNS} FROM customers WHERE is_active ORDER BY name`,
+    `SELECT ${COLUMNS} FROM customers WHERE is_active AND ${OWNED} ORDER BY name`,
+    [user.id],
   );
   return result.rows.map(toCustomer);
 }
 
-/** User (read-only): one active customer, or null if the id is invalid / not found / inactive. */
+/** User: one of their own active customers, or null (unknown, inactive or someone else's). */
 export async function getActiveCustomerForUser(id: string): Promise<Customer | null> {
-  await requireRole("user");
+  const user = await requireRole("user");
   await connection();
   if (!idSchema.safeParse(id).success) return null;
   const result = await query<CustomerRow>(
-    `SELECT ${COLUMNS} FROM customers WHERE id = $1 AND is_active`,
-    [id],
+    `SELECT ${COLUMNS} FROM customers WHERE id = $2 AND is_active AND ${OWNED}`,
+    [user.id, id],
   );
   const row = result.rows[0];
   return row ? toCustomer(row) : null;

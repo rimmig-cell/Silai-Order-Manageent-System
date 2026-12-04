@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  UserCog,
   ChartColumn,
   ClipboardList,
   FileText,
@@ -32,6 +33,7 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   chat: MessageCircle,
   leads: UserPlus,
   reports: ChartColumn,
+  users: UserCog,
   list: List,
 };
 

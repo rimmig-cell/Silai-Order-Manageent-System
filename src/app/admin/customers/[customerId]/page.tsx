@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { updateCustomerAction } from "@/features/customers/actions";
 import { CustomerForm } from "@/features/customers/components/customer-form";
 import { getCustomer } from "@/features/customers/queries";
+import { getCustomerOwnerId, listSalesOwners } from "@/features/users/queries";
 
 export const metadata: Metadata = { title: "Edit customer | Silal Sales-to-Cash" };
 
@@ -13,6 +14,7 @@ async function EditCustomer({ params }: { params: Promise<{ customerId: string }
   const { customerId } = await params;
   const customer = await getCustomer(customerId);
   if (!customer) notFound();
+  const [owners, ownerId] = await Promise.all([listSalesOwners(), getCustomerOwnerId(customer.id)]);
 
   return (
     <>
@@ -20,6 +22,8 @@ async function EditCustomer({ params }: { params: Promise<{ customerId: string }
       <CustomerForm
         action={updateCustomerAction.bind(null, customer.id)}
         customer={customer}
+        owners={owners}
+        ownerId={ownerId}
         submitLabel="Save changes"
       />
     </>

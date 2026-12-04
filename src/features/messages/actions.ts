@@ -1,5 +1,6 @@
 "use server";
 
+import { ownsCustomer } from "@/features/customers/ownership";
 import { customerIdSchema, messageBodySchema } from "@/features/messages/schemas";
 import { MESSAGE_SELECT, toChatMessage, type MessageRow } from "@/features/messages/load";
 import type { SendMessageResult } from "@/features/messages/types";
@@ -45,8 +46,8 @@ export async function sendMessageToCustomerAction(
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Type a message first." };
   }
 
-  const customer = await query("SELECT 1 FROM customers WHERE id = $1 AND is_active", [customerId]);
-  if (customer.rowCount === 0) return { ok: false, error: "Customer not found." };
+  if (!(await ownsCustomer(user.id, customerId)))
+    return { ok: false, error: "Customer not found." };
 
   return insertMessage(customerId, user, "user", parsed.data);
 }

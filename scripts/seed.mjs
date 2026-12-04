@@ -365,6 +365,19 @@ try {
   }
   console.log(`Seeded ${customersInserted} new demo customer(s).`);
 
+  // Role hierarchy: the sales user reports to the manager and looks after unassigned customers.
+  await client.query(
+    `INSERT INTO staff_profiles (user_id, manager_id)
+     SELECT u.id, m.id FROM users u, users m
+      WHERE u.email = 'user@demo.silal.example' AND m.email = 'manager@demo.silal.example'
+     ON CONFLICT (user_id) DO NOTHING`,
+  );
+  await client.query(
+    `INSERT INTO customer_owners (customer_id, user_id)
+     SELECT c.id, u.id FROM customers c, users u WHERE u.email = 'user@demo.silal.example'
+     ON CONFLICT (customer_id) DO NOTHING`,
+  );
+
   // Demo customer login, linked to one customer record (Liwa Date & Vegetable Farm).
   const linked = (await client.query("SELECT id FROM customers WHERE code = 'CUS-0002'")).rows[0];
   if (linked) {

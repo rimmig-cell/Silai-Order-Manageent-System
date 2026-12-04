@@ -278,6 +278,11 @@ export async function changeLeadStageAction(
         );
         customerId = customer.rows[0]?.id ?? null;
         if (!customerId) throw new Error("Customer insert returned no row.");
+        // The new customer belongs to the sales user who qualified the lead.
+        await client.query("INSERT INTO customer_owners (customer_id, user_id) VALUES ($1, $2)", [
+          customerId,
+          user.id,
+        ]);
       }
 
       await client.query(
