@@ -30,8 +30,8 @@ export const PORTAL_NAV: Record<Role, NavItem[]> = {
     { href: "/user", label: "Overview", icon: "dashboard" },
     { href: "/user/leads", label: "Leads", icon: "leads" },
     { href: "/user/customers", label: "Customers", icon: "customers" },
-    { href: "/user/products", label: "Products", icon: "products" },
     { href: "/user/quotations", label: "Deals", icon: "quotations" },
+    { href: "/user/products", label: "Products", icon: "products" },
     { href: "/user/reports", label: "Reports & dashboard", icon: "reports" },
   ],
   manager: [
