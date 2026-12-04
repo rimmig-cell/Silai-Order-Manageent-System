@@ -14,7 +14,7 @@ describe("Pagination", () => {
         pathname="/manager/quotations"
         searchParams={{ pending: "2", decided: "2" }}
         param="decided"
-        label="Decided quotations"
+        label="Decided deals"
       />,
     );
     expect(screen.getByText("Showing 11–20 of 25")).toBeInTheDocument();

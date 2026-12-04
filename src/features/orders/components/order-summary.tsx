@@ -44,7 +44,7 @@ export function OrderSummary({ order, paging }: { order: OrderDetail; paging?: P
           </dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">From quotation</dt>
+          <dt className="text-muted-foreground">From deal</dt>
           <dd className="font-mono">{order.quotationNumber}</dd>
         </div>
         <div>

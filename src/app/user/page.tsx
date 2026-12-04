@@ -59,15 +59,10 @@ export default function UserPage() {
   return (
     <PortalOverview
       role="user"
-      summary="Create accurate quotations for your customers and send them for manager approval."
+      summary="Create accurate deals for your customers and send them for manager approval."
     >
       <div className="flex flex-wrap gap-3">
-        <ActionButton
-          href="/user/quotations/new"
-          label="New quotation"
-          icon={FilePlus2}
-          tone="green"
-        />
+        <ActionButton href="/user/quotations/new" label="New deal" icon={FilePlus2} tone="green" />
         <ActionButton href="/user/leads/new" label="New lead" icon={UserPlus} tone="navy" />
       </div>
 
@@ -94,7 +89,7 @@ export default function UserPage() {
           />
           <QuickLink
             href="/user/quotations"
-            title="My quotations"
+            title="My deals"
             description="Track status and decisions"
             icon={FilePenLine}
           />

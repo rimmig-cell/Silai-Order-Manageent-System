@@ -24,7 +24,7 @@ const valid = {
 };
 
 describe("quotationSchema", () => {
-  it("accepts a valid quotation, converting quantities to numbers and empty notes to null", () => {
+  it("accepts a valid deal, converting quantities to numbers and empty notes to null", () => {
     const result = quotationSchema.safeParse(valid);
     expect(result.success).toBe(true);
     if (result.success) {

@@ -23,10 +23,13 @@ export function DealBanner({
   quotation,
   context,
   progress,
+  action,
 }: {
   quotation: QuotationDetail;
   context: DealContext;
   progress: QuotationProgress;
+  /** What the user can do next, shown at the end of the strip. */
+  action?: React.ReactNode;
 }) {
   const { times, receiptNumber } = context;
   const here = progress.stages[progress.position - 1];
@@ -37,32 +40,30 @@ export function DealBanner({
     <section
       aria-label="Deal status"
       className={cn(
-        "rounded-2xl p-6 text-white",
+        "flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-2xl px-5 py-3.5 text-white",
         progress.outcome === "stopped"
           ? "bg-red-800"
           : "from-ink via-navy to-primary bg-gradient-to-br",
       )}
     >
-      <p className="text-2xl font-semibold tracking-tight">
-        {headline} · {formatAED(quotation.totalFils)}
-      </p>
-      {won ? (
-        <>
-          <p className="mt-1">
+      <div className="min-w-0">
+        <p className="text-lg font-semibold tracking-tight">
+          {headline} · {formatAED(quotation.totalFils)}
+        </p>
+        {won ? (
+          <p className="text-sm">
             {quotation.salesOrder ? `Sales order ${quotation.salesOrder.number}` : "Sales order"}
             {receiptNumber ? ` · receipt ${receiptNumber}` : ""}
             {times.paidAt ? ` · paid ${shortTime(times.paidAt)}` : ""}
+            {times.paidAt
+              ? ` · ${times.leadCreatedAt ? "enquiry" : "deal"} to cash ${duration(times.leadCreatedAt ?? times.createdAt, times.paidAt)}`
+              : ""}
           </p>
-          {times.paidAt ? (
-            <p className="mt-4">
-              {times.leadCreatedAt ? "Enquiry to cash " : "Quotation to cash "}
-              {duration(times.leadCreatedAt ?? times.createdAt, times.paidAt)}
-            </p>
-          ) : null}
-        </>
-      ) : (
-        <p className="mt-1">{progress.nextStep}</p>
-      )}
+        ) : (
+          <p className="text-sm">{progress.nextStep}</p>
+        )}
+      </div>
+      {action}
     </section>
   );
 }
@@ -94,7 +95,7 @@ export function Commercials({
         </p>
       }
     >
-      <Table>
+      <Table className="[&_td]:px-2.5 [&_td]:py-2.5 [&_th]:px-2.5">
         <TableHeader>
           <TableRow>
             <TableHead scope="col">Product</TableHead>
@@ -112,7 +113,7 @@ export function Commercials({
         <TableBody>
           {lines.items.map((item) => (
             <TableRow key={item.id}>
-              <TableCell>
+              <TableCell className="whitespace-normal">
                 <span className="font-medium">{item.name}</span>
                 <span className="text-muted-foreground block text-xs">
                   {item.sku} · {item.unit}
@@ -169,7 +170,7 @@ export function DealNotes({ quotation }: { quotation: QuotationDetail }) {
   if (quotation.notes) rows.push(["Notes", quotation.notes]);
 
   return (
-    <Panel id="details" title="Quotation details">
+    <Panel id="details" title="Deal details">
       <dl className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
         {rows.map(([label, value]) => (
           <div key={label}>

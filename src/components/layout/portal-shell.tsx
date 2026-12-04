@@ -151,7 +151,7 @@ export function PortalShell({ role, children }: { role: Role; children: React.Re
           </div>
         </header>
 
-        <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8 lg:py-10">
+        <main className="mx-auto max-w-6xl px-4 py-8 has-[[data-wide]]:max-w-none has-[[data-wide]]:py-5 sm:px-8 has-[[data-wide]]:sm:px-5 lg:py-10">
           <Suspense
             fallback={
               <div className="grid gap-4" role="status" aria-label="Loading">

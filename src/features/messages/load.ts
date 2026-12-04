@@ -9,6 +9,7 @@ export type MessageRow = {
   sender_name: string;
   body: string;
   at: string;
+  read?: boolean;
 };
 
 export const MESSAGE_SELECT = `id, sender_role, sender_name, body,
@@ -21,6 +22,7 @@ export function toChatMessage(row: MessageRow): ChatMessage {
     senderName: row.sender_name,
     body: row.body,
     at: row.at,
+    read: row.read ?? false,
   };
 }
 
@@ -32,9 +34,14 @@ export function toChatMessage(row: MessageRow): ChatMessage {
 export async function loadMessages(customerId: string, limit = 200): Promise<ChatMessage[]> {
   const result = await query<MessageRow>(
     `SELECT * FROM (
-       SELECT ${MESSAGE_SELECT}, created_at AS sort_at
-         FROM customer_messages
-        WHERE customer_id = $1
+       SELECT ${MESSAGE_SELECT}, created_at AS sort_at,
+              EXISTS (SELECT 1 FROM chat_reads r
+                       WHERE r.customer_id = m.customer_id
+                         AND r.side = CASE WHEN m.sender_role = 'customer'
+                                           THEN 'staff' ELSE 'customer' END
+                         AND r.read_at >= m.created_at) AS read
+         FROM customer_messages m
+        WHERE m.customer_id = $1
         ORDER BY created_at DESC, id DESC
         LIMIT $2
      ) latest

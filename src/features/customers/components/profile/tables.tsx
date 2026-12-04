@@ -50,7 +50,7 @@ export function DealsPanel({
     >
       {deals.length === 0 ? (
         <p className="text-muted-foreground text-sm">
-          You have not prepared a quotation for this customer yet.
+          You have not prepared a deal for this customer yet.
         </p>
       ) : (
         <Table>
@@ -111,14 +111,14 @@ export function OrdersPanel({
     <Panel id="orders" title="Orders and payments">
       {orders.length === 0 ? (
         <p className="text-muted-foreground text-sm">
-          Orders appear here once this customer accepts a quotation.
+          Orders appear here once this customer accepts a deal.
         </p>
       ) : (
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead scope="col">Order</TableHead>
-              <TableHead scope="col">Quotation</TableHead>
+              <TableHead scope="col">Deal</TableHead>
               <TableHead scope="col">Created</TableHead>
               <TableHead scope="col" className="text-right">
                 Total (incl. VAT)

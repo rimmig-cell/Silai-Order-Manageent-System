@@ -1,26 +1,80 @@
 "use client";
 
-import { ArrowLeft, CheckCheck, SendHorizontal } from "lucide-react";
+import {
+  ArrowLeft,
+  CheckCheck,
+  CreditCard,
+  Download,
+  FileText,
+  MessageCircle,
+  SendHorizontal,
+  Sparkles,
+} from "lucide-react";
 import Link from "next/link";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 
 import { sendMessageToCustomerAction } from "@/features/messages/actions";
+import { QuickReplies } from "@/features/messages/components/quick-replies";
 import { MAX_MESSAGE_LENGTH, MESSAGE_POLL_INTERVAL_MS } from "@/features/messages/constants";
-import type { ChatMessage } from "@/features/messages/types";
+import { GENERAL_SUGGESTIONS, type Suggestion } from "@/features/messages/suggestions";
+import type { ChatAttachment, ChatMessage } from "@/features/messages/types";
 import { formatDate } from "@/lib/date";
 import { cn } from "@/lib/utils";
 
-/** Union by id, ordered by time. Polling and sending can both add a message without duplicates. */
+/**
+ * Union by id, ordered by time. Polling and sending can both add a message without duplicates, and
+ * a newer copy of a message replaces the old one (its ticks turn blue once it has been read).
+ */
 export function mergeThread(current: ChatMessage[], incoming: ChatMessage[]): ChatMessage[] {
-  const known = new Set(current.map((message) => message.id));
-  const fresh = incoming.filter((message) => !known.has(message.id));
-  if (fresh.length === 0) return current;
+  const newer = new Map(incoming.map((message) => [message.id, message]));
+  let changed = false;
+  const updated = current.map((message) => {
+    const next = newer.get(message.id);
+    newer.delete(message.id);
+    if (!next || next.read === message.read) return message;
+    changed = true;
+    return next;
+  });
+  if (!changed && newer.size === 0) return current;
   // Array.prototype.sort is stable, so messages sent in the same minute keep their order.
-  return [...current, ...fresh].sort((a, b) => a.at.localeCompare(b.at));
+  return [...updated, ...newer.values()].sort((a, b) => a.at.localeCompare(b.at));
 }
 
-function Tick() {
-  return <CheckCheck className="text-wa-tick size-3.5" aria-label="Sent" />;
+function Tick({ read }: { read: boolean }) {
+  return (
+    <CheckCheck
+      className={cn("size-3.5", read ? "text-wa-tick" : "text-muted-foreground")}
+      aria-label={read ? "Read" : "Delivered"}
+    />
+  );
+}
+
+/** The quotation, payment link or receipt that came with an automatic message. */
+function Attachment({ attachment }: { attachment: ChatAttachment }) {
+  const Icon = { quotation: FileText, "payment-link": CreditCard, receipt: Download }[
+    attachment.kind
+  ];
+  const box =
+    "mt-2 flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold";
+  const content = (
+    <>
+      <Icon className="size-4 shrink-0" aria-hidden />
+      <span dir="auto">{attachment.label}</span>
+    </>
+  );
+  if (!attachment.href) {
+    return (
+      <p className={cn(box, "border-wa-header/30 text-wa-header border border-dashed bg-white/70")}>
+        {content}
+        <span className="sr-only"> (payment link sent to the customer)</span>
+      </p>
+    );
+  }
+  return (
+    <a href={attachment.href} className={cn(box, "bg-wa-header hover:bg-wa-header/90 text-white")}>
+      {content}
+    </a>
+  );
 }
 
 /** The sales user's side of the conversation with one customer. */
@@ -31,9 +85,15 @@ export function StaffChat({
   myName,
   initialMessages,
   variant = "page",
+  suggestions = GENERAL_SUGGESTIONS,
 }: {
-  /** "page" fills the chat screen; "panel" sits inside another page. */
-  variant?: "page" | "panel";
+  /** Ready-made Arabic messages offered above the message box. */
+  suggestions?: Suggestion[];
+  /**
+   * "page" fills the chat screen; "panel" sits beside other content; "tab" fits under a header;
+   * "fill" takes exactly the size of its (positioned) container, without ever stretching it.
+   */
+  variant?: "page" | "panel" | "tab" | "fill";
   customerId: string;
   customerName: string;
   customerCode: string;
@@ -46,6 +106,9 @@ export function StaffChat({
   const [error, setError] = useState<string | null>(null);
   const [live, setLive] = useState(true);
   const scroller = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const [repliesOpen, setRepliesOpen] = useState(true);
+  const repliesId = useId();
 
   // Keep the newest message in view (scrolls the chat only, never the page).
   useEffect(() => {
@@ -113,17 +176,24 @@ export function StaffChat({
     }
   }
 
+  /** Fills the message box; the user still decides whether to send it. */
+  function pick(text: string) {
+    setDraft(text);
+    input.current?.focus();
+  }
+
   return (
     <section
       aria-label={`Chat with ${customerName}`}
       className={cn(
         "shadow-soft text-wa-text flex w-full min-w-0 flex-col overflow-hidden border bg-white",
-        variant === "page"
-          ? "mx-auto h-[calc(100dvh-13rem)] min-h-[30rem] max-w-2xl rounded-3xl"
-          : "h-[36rem] rounded-2xl",
+        variant === "page" && "mx-auto h-[calc(100dvh-13rem)] min-h-[26rem] max-w-2xl rounded-3xl",
+        variant === "panel" && "h-[34rem] max-h-[calc(100dvh-6rem)] min-h-[26rem] rounded-2xl",
+        variant === "fill" && "absolute inset-0 rounded-2xl",
+        variant === "tab" && "h-[calc(100dvh-15rem)] max-h-[36rem] min-h-[26rem] rounded-2xl",
       )}
     >
-      <header className="bg-wa-header flex items-center gap-3 px-4 py-3 text-white">
+      <header className="bg-wa-header flex items-center gap-3 px-4 py-2.5 text-white">
         {variant === "page" ? (
           <Link
             href={`/user/customers/${customerId}`}
@@ -160,13 +230,22 @@ export function StaffChat({
         role="log"
         aria-live="polite"
         aria-label="Conversation"
-        className="bg-wa-wall flex-1 space-y-2.5 overflow-y-auto [background-image:radial-gradient(var(--color-wa-dot)_1px,transparent_1px)] [background-size:18px_18px] px-3 py-4 sm:px-5"
+        className="bg-wa-wall relative min-h-0 flex-1 space-y-2.5 overflow-y-auto [background-image:radial-gradient(var(--color-wa-dot)_1px,transparent_1px)] [background-size:18px_18px] px-3 py-4 sm:px-5"
       >
         {messages.length === 0 ? (
-          <p className="text-muted-foreground mx-auto max-w-xs rounded-xl bg-white/90 px-4 py-3 text-center text-sm shadow-sm">
-            No messages yet. Say hello to {customerName}. They will see it in their chat as soon as
-            they sign in.
-          </p>
+          <div className="mx-auto grid max-w-xs justify-items-center gap-2 rounded-2xl bg-white/95 px-5 py-4 text-center shadow-sm">
+            <span
+              aria-hidden
+              className="bg-wa-out text-wa-header flex size-11 items-center justify-center rounded-full"
+            >
+              <MessageCircle className="size-5" />
+            </span>
+            <p className="text-sm font-semibold">No messages yet</p>
+            <p className="text-muted-foreground text-xs">
+              Pick a quick reply below or type your own. {customerName} will see it as soon as they
+              sign in.
+            </p>
+          </div>
         ) : null}
 
         {messages.map((message, index) => {
@@ -189,16 +268,22 @@ export function StaffChat({
                     mine ? "bg-wa-out rounded-tr-sm" : "rounded-tl-sm bg-white",
                   )}
                 >
-                  {mine && message.senderName !== myName ? (
-                    <p className="text-wa-header text-xs font-semibold">{message.senderName}</p>
+                  {mine && (message.automatic || message.senderName !== myName) ? (
+                    <p className="text-wa-header text-xs font-semibold">
+                      {message.senderName}
+                      {message.automatic ? " · automatic" : ""}
+                    </p>
                   ) : null}
                   {!mine ? (
                     <p className="text-wa-header text-xs font-semibold">{message.senderName}</p>
                   ) : null}
-                  <p className="[overflow-wrap:anywhere] whitespace-pre-wrap">{message.body}</p>
+                  <p dir="auto" className="[overflow-wrap:anywhere] whitespace-pre-wrap">
+                    {message.body}
+                  </p>
+                  {message.attachment ? <Attachment attachment={message.attachment} /> : null}
                   <span className="text-muted-foreground mt-1 flex items-center justify-end gap-1 text-[10px]">
                     {message.at.slice(11)}
-                    {mine ? <Tick /> : null}
+                    {mine ? <Tick read={message.read === true} /> : null}
                   </span>
                 </div>
               </div>
@@ -213,27 +298,56 @@ export function StaffChat({
         </p>
       ) : null}
 
+      <QuickReplies
+        id={repliesId}
+        open={repliesOpen}
+        suggestions={suggestions}
+        selected={draft}
+        onPick={pick}
+      />
+
       <form
         onSubmit={(event) => {
           event.preventDefault();
           void send();
         }}
-        className="bg-wa-bar flex items-center gap-2 border-t px-3 py-3"
+        className={cn(
+          "bg-wa-bar flex items-center gap-2 px-3 pt-1 pb-3",
+          !repliesOpen && "border-t pt-3",
+        )}
       >
+        <button
+          type="button"
+          aria-label="Quick replies"
+          aria-expanded={repliesOpen}
+          aria-controls={repliesId}
+          title={repliesOpen ? "Hide quick replies" : "Show quick replies"}
+          onClick={() => setRepliesOpen((value) => !value)}
+          className={cn(
+            "focus-visible:ring-ring/50 flex size-10 shrink-0 items-center justify-center rounded-full border transition-colors focus-visible:ring-3 focus-visible:outline-none",
+            repliesOpen
+              ? "bg-wa-out border-wa-send text-wa-header"
+              : "text-muted-foreground bg-white",
+          )}
+        >
+          <Sparkles className="size-5" aria-hidden />
+        </button>
         <input
+          ref={input}
+          dir="auto"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           maxLength={MAX_MESSAGE_LENGTH}
           aria-label={`Message ${customerName}`}
           placeholder={`Message ${customerName}`}
           autoComplete="off"
-          className="focus-visible:ring-ring/50 h-10 flex-1 rounded-full border bg-white px-4 text-sm outline-none focus-visible:ring-3"
+          className="focus-visible:ring-ring/50 h-10 min-w-0 flex-1 rounded-full border bg-white px-4 text-sm shadow-sm outline-none focus-visible:ring-3"
         />
         <button
           type="submit"
           disabled={sending || draft.trim() === ""}
           aria-label="Send message"
-          className="bg-wa-send hover:bg-wa-header focus-visible:ring-ring/50 flex size-10 items-center justify-center rounded-full text-white focus-visible:ring-3 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+          className="bg-wa-send hover:bg-wa-header focus-visible:ring-ring/50 flex size-10 shrink-0 items-center justify-center rounded-full text-white shadow-sm focus-visible:ring-3 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
         >
           <SendHorizontal className="size-5" aria-hidden />
         </button>

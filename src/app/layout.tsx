@@ -8,7 +8,7 @@ const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
   title: "Silal Sales-to-Cash",
-  description: "Silal sales-to-cash prototype: customers, pricing and quotations",
+  description: "Silal sales-to-cash prototype: customers, pricing and deals",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

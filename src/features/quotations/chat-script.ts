@@ -43,7 +43,7 @@ export type ChatItem =
   | { id: string; kind: "quote"; quotation: ChatQuotation; time: string; instant?: boolean }
   /** The question for one quotation. Its buttons read the quotation's LIVE state by id. */
   | { id: string; kind: "ask"; quotationId: string; time: string }
-  | { id: string; kind: "me"; text: string; time: string }
+  | { id: string; kind: "me"; text: string; time: string; read?: boolean }
   /** A free-text message written by a Silal sales user. */
   | { id: string; kind: "staff"; senderName: string; text: string; time: string; instant?: boolean }
   /** A tappable link bubble: the payment link, or the receipt download. */
@@ -67,6 +67,8 @@ export type ChatOrder = {
   paymentStatus: "pending_verification" | "verified" | "rejected" | "failed" | null;
   /** Why that attempt failed or was rejected. */
   paymentNote: string | null;
+  /** When the order reached this state, "YYYY-MM-DD HH:MM" in UAE time. */
+  at?: string;
   /** Set once a payment has been verified, for the receipt download. */
   receiptPaymentId: string | null;
   receiptNumber: string | null;
@@ -107,7 +109,13 @@ export function messageItem(message: ChatMessage): ChatItem {
         time,
         instant: true,
       }
-    : { id: `msg-${message.id}`, kind: "me", text: message.body, time };
+    : {
+        id: `msg-${message.id}`,
+        kind: "me",
+        text: message.body,
+        time,
+        ...(message.read === undefined ? {} : { read: message.read }),
+      };
 }
 
 /** The Arabic greeting for an hour (0-23) in UAE time: morning or evening. */
@@ -169,6 +177,33 @@ export type InitialChat = {
   openId: string | null;
 };
 
+type Entry = { at: string; items: ChatItem[] };
+
+/** Everything that already happened, oldest first, with a date label whenever the day changes. */
+function history(
+  orders: ChatOrder[],
+  messages: ChatMessage[],
+  answers: Entry[],
+  now: string,
+): ChatItem[] {
+  const entries: Entry[] = [
+    ...answers,
+    ...orders.map((order) => ({
+      at: order.at ?? "",
+      items: orderUpdates(undefined, order, timeOf(order.at ?? null, now)),
+    })),
+    ...messages.map((message) => ({ at: message.at, items: [messageItem(message)] })),
+  ].sort((a, b) => a.at.localeCompare(b.at));
+
+  let day = "";
+  return entries.flatMap((entry, index) => {
+    const date = entry.at.slice(0, 10);
+    if (!date || date === day) return entry.items;
+    day = date;
+    return [{ id: `day-${date}-${index}`, kind: "date", text: arDate(date) }, ...entry.items];
+  });
+}
+
 /**
  * Builds the opening conversation: greeting, earlier answers as instant history, then the FIRST
  * pending quotation with its question. Any others wait in `queue` until the customer answers.
@@ -190,7 +225,6 @@ export function buildInitialChat(input: {
 }): InitialChat {
   const { quotations, firstName, customerName, now, dayLabel, greeting } = input;
   const orders = input.orders ?? [];
-  const messageItems = (input.messages ?? []).map(messageItem);
   const pending = quotations.filter((q) => q.customerResponse === null);
   const answered = quotations.filter((q) => q.customerResponse !== null);
 
@@ -211,7 +245,7 @@ export function buildInitialChat(input: {
       time: now,
       text: "لا توجد لديك عروض أسعار معتمدة حالياً. سيظهر أي عرض جديد هنا فور اعتماده، دون الحاجة إلى تحديث الصفحة.",
     });
-    items.push(...messageItems);
+    items.push(...history(orders, input.messages ?? [], [], now));
     return { items, queue: [], openId: null };
   }
 
@@ -223,11 +257,16 @@ export function buildInitialChat(input: {
       instant: true,
       text: "إليك عروض الأسعار التي سبق أن رددت عليها:",
     });
-    for (const q of answered) {
-      const response = q.customerResponse;
-      if (response === null) continue;
-      const time = timeOf(q.customerRespondedAt, now);
-      items.push(
+  }
+
+  // Earlier answers, order updates and typed messages, in the order they happened.
+  const answers = answered.flatMap((q) => {
+    const response = q.customerResponse;
+    if (response === null) return [];
+    const time = timeOf(q.customerRespondedAt, now);
+    const entry: Entry = {
+      at: q.customerRespondedAt ?? "",
+      items: [
         { id: `quote-${q.id}`, kind: "quote", quotation: q, time, instant: true },
         { id: `me-${q.id}`, kind: "me", text: replyLabel(response), time },
         {
@@ -242,15 +281,11 @@ export function buildInitialChat(input: {
             q.customerRespondedAt ?? `${q.issueDate} ${time}`,
           ),
         },
-      );
-    }
-  }
-
-  // Sales orders: payment links (actionable) come before the next quotation question.
-  for (const order of orders) items.push(...orderUpdates(undefined, order, now));
-
-  // Messages from the sales team (and the customer's replies) keep their place in the thread.
-  items.push(...messageItems);
+      ],
+    };
+    return [entry];
+  });
+  items.push(...history(orders, input.messages ?? [], answers, now));
 
   if (pending.length === 0) {
     items.push({ id: "caught-up", kind: "bot", time: now, text: CAUGHT_UP_TEXT });

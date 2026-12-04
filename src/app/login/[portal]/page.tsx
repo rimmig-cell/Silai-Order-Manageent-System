@@ -82,7 +82,7 @@ async function PortalLogin({ params }: { params: Promise<{ portal: string }> }) 
           </h2>
           <p className="text-muted-foreground mt-1 text-sm">
             {usePicker
-              ? "Choose your company to review your quotations."
+              ? "Choose your company to review your deals."
               : `Sign in to the ${ROLE_LABELS[role]} portal to continue.`}
           </p>
 

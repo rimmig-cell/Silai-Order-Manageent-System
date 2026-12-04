@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 
 import { buildInitialChat, greetingForHour } from "@/features/quotations/chat-script";
 import { CustomerChat } from "@/features/quotations/components/customer-chat";
 import { getMyCustomerChat } from "@/features/quotations/queries";
 
-export const metadata: Metadata = { title: "My quotations | Silal Sales-to-Cash" };
+export const metadata: Metadata = { title: "My deals | Silal Sales-to-Cash" };
 
 async function Chat() {
   const { customerName, personName, quotations, orders, messages } = await getMyCustomerChat();
@@ -52,11 +51,7 @@ async function Chat() {
       />
       <noscript>
         <p lang="ar" dir="rtl" className="text-muted-foreground mt-4 text-center text-sm">
-          تحتاج المحادثة إلى JavaScript.{" "}
-          <Link href="/customer/quotations" className="text-primary underline">
-            افتح قائمة عروض الأسعار بدلاً من ذلك
-          </Link>
-          .
+          تحتاج المحادثة إلى JavaScript.
         </p>
       </noscript>
     </>

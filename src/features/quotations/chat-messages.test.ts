@@ -49,7 +49,7 @@ describe("buildInitialChat with messages", () => {
     greeting: "صباح الخير",
   };
 
-  it("includes earlier messages when there are no quotations", () => {
+  it("includes earlier messages when there are no deals", () => {
     const chat = buildInitialChat({ ...base, quotations: [], messages: [staff, customer] });
     expect(chat.items.map((item) => item.id)).toEqual(expect.arrayContaining(["msg-m1", "msg-m2"]));
     expect(chat.openId).toBeNull();

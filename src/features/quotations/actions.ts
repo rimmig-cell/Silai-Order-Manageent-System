@@ -18,7 +18,7 @@ import { createSalesOrderFromQuotation } from "@/server/orders/create-sales-orde
 import { query, withTransaction } from "@/server/db/client";
 import type { ActionState } from "@/types/action-state";
 
-const GENERIC_ERROR = "Something went wrong saving the quotation. Please try again.";
+const GENERIC_ERROR = "Something went wrong saving the deal. Please try again.";
 
 type ProductRow = {
   id: string;
@@ -101,7 +101,7 @@ export async function createQuotationAction(
     if (totals.totalFils > MAX_TOTAL_FILS) {
       return {
         status: "error",
-        message: "This quotation total is too large. Reduce the quantities.",
+        message: "This deal total is too large. Reduce the quantities.",
       };
     }
 
@@ -170,7 +170,7 @@ export async function decideQuotationAction(
   const manager = await requireRole("manager");
 
   if (!quotationIdSchema.safeParse(id).success) {
-    return { status: "error", message: "Quotation not found." };
+    return { status: "error", message: "Deal not found." };
   }
   const parsed = decisionSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
@@ -195,13 +195,13 @@ export async function decideQuotationAction(
         [id],
       );
       const status = current.rows[0]?.status;
-      if (!status) return { status: "error", message: "Quotation not found." };
+      if (!status) return { status: "error", message: "Deal not found." };
       if (status !== "submitted") {
-        return { status: "error", message: "This quotation has already been decided." };
+        return { status: "error", message: "This deal has already been decided." };
       }
       return {
         status: "error",
-        message: "This quotation has expired and can no longer be approved. You can reject it.",
+        message: "This deal has expired and can no longer be approved. You can reject it.",
       };
     }
   } catch (error) {
@@ -241,7 +241,7 @@ async function recordCustomerResponse(
   id: string,
   input: { response: "accept" | "reject"; comment: string | null },
 ): Promise<RespondResult> {
-  if (!user.customerId) return { ok: false, message: "Quotation not found." };
+  if (!user.customerId) return { ok: false, message: "Deal not found." };
   const customerId = user.customerId;
   const accepting = input.response === "accept";
 
@@ -301,13 +301,13 @@ async function recordCustomerResponse(
       [id, customerId],
     );
     const existing = current.rows[0];
-    if (!existing) return { ok: false, message: "Quotation not found." };
+    if (!existing) return { ok: false, message: "Deal not found." };
     if (existing.customer_response) {
-      return { ok: false, message: "You have already responded to this quotation." };
+      return { ok: false, message: "You have already responded to this deal." };
     }
     return {
       ok: false,
-      message: "This quotation has expired and can no longer be accepted. You can still reject it.",
+      message: "This deal has expired and can no longer be accepted. You can still reject it.",
     };
   } catch (error) {
     console.error("recordCustomerResponse failed:", error instanceof Error ? error.message : error);
@@ -316,7 +316,6 @@ async function recordCustomerResponse(
 }
 function revalidateAfterResponse(id: string) {
   revalidatePath("/customer");
-  revalidatePath("/customer/quotations");
   revalidatePath(`/customer/quotations/${id}`);
   revalidatePath("/user/quotations");
   revalidatePath("/manager/quotations");
@@ -332,7 +331,7 @@ export async function respondToQuotationAction(
   const user = await requireRole("customer");
 
   if (!quotationIdSchema.safeParse(id).success) {
-    return { status: "error", message: "Quotation not found." };
+    return { status: "error", message: "Deal not found." };
   }
   const parsed = customerResponseSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
@@ -354,8 +353,7 @@ export async function respondInChatAction(
 ): Promise<RespondResult> {
   const user = await requireRole("customer");
 
-  if (!quotationIdSchema.safeParse(id).success)
-    return { ok: false, message: "Quotation not found." };
+  if (!quotationIdSchema.safeParse(id).success) return { ok: false, message: "Deal not found." };
   const parsed = customerResponseSchema.safeParse({ response, comment: comment ?? undefined });
   if (!parsed.success) return { ok: false, message: "Please choose accept or reject." };
 
@@ -384,24 +382,4 @@ export async function submitQuotationAction(formData: FormData): Promise<void> {
   }
   revalidatePath("/user/quotations");
   revalidatePath(`/user/quotations/${id.data}`);
-}
-
-/** Delete one of the user's own drafts. Submitted quotations cannot be deleted. */
-export async function deleteDraftAction(formData: FormData): Promise<void> {
-  const user = await requireRole("user");
-
-  const id = quotationIdSchema.safeParse(formData.get("id"));
-  if (!id.success) return;
-
-  try {
-    await query("DELETE FROM quotations WHERE id = $1 AND created_by = $2 AND status = 'draft'", [
-      id.data,
-      user.id,
-    ]);
-  } catch (error) {
-    console.error("deleteDraft failed:", error instanceof Error ? error.message : error);
-    return;
-  }
-  revalidatePath("/user/quotations");
-  redirect("/user/quotations");
 }

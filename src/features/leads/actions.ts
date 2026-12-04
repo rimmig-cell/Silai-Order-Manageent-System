@@ -6,7 +6,13 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { loadDuplicateCandidates, lockDuplicateCheck } from "@/features/leads/candidates";
-import { LEAD_STATUS_LABELS, canTransition, isLeadStatus } from "@/features/leads/constants";
+import {
+  LEAD_STATUS_LABELS,
+  canTransition,
+  isEditableLead,
+  isLeadStatus,
+} from "@/features/leads/constants";
+import { changedFields } from "@/features/leads/changes";
 import { findDuplicateErrors, type DuplicateErrors } from "@/features/leads/duplicates";
 import { leadIdSchema, leadSchema, stageChangeSchema } from "@/features/leads/schemas";
 import { normalizePhone } from "@/lib/phone";
@@ -92,6 +98,105 @@ export async function createLeadAction(
 
   revalidatePath("/user/leads");
   redirect(`/user/leads/${outcome.id}` as Route);
+}
+
+/**
+ * Corrects the details of one of the user's own leads while it is still open. The duplicate check
+ * runs again, and the history records which details changed. The stage does not move.
+ */
+export async function updateLeadAction(
+  leadId: string,
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await requireRole("user");
+  const values = formValues(formData);
+
+  if (!leadIdSchema.safeParse(leadId).success) {
+    return { status: "error", message: "Lead not found.", values };
+  }
+  const parsed = leadSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) {
+    return { status: "error", fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
+  }
+  const lead = parsed.data;
+
+  let outcome: { saved: true } | { problem: string } | { duplicates: DuplicateErrors };
+  try {
+    outcome = await withTransaction(async (client) => {
+      const found = await client.query<Record<string, string | null>>(
+        `SELECT status, source, customer_type AS "customerType", name, phone, email,
+                farm_name AS "farmName", emirate, location, farm_size_ha AS "farmSizeHa", crops,
+                notes
+           FROM leads WHERE id = $1 AND created_by = $2 FOR UPDATE`,
+        [leadId, user.id],
+      );
+      const before = found.rows[0];
+      const status = before?.status;
+      if (!before || !status || !isLeadStatus(status)) return { problem: "Lead not found." };
+      if (!isEditableLead(status)) {
+        return { problem: `A lead that is ${LEAD_STATUS_LABELS[status]} can no longer be edited.` };
+      }
+
+      const changed = changedFields(before, lead);
+      if (changed.length === 0) return { saved: true };
+
+      await lockDuplicateCheck(client);
+      const duplicates = findDuplicateErrors(
+        lead,
+        await loadDuplicateCandidates(client, user.id, {
+          includeLeads: true,
+          excludeLeadId: leadId,
+        }),
+      );
+      if (Object.keys(duplicates).length > 0) return { duplicates };
+
+      await client.query(
+        `UPDATE leads
+            SET source = $2, customer_type = $3, name = $4, phone = $5, phone_normalized = $6,
+                email = $7, farm_name = $8, emirate = $9, location = $10, farm_size_ha = $11,
+                crops = $12, notes = $13, updated_at = now()
+          WHERE id = $1`,
+        [
+          leadId,
+          lead.source,
+          lead.customerType,
+          lead.name,
+          lead.phone,
+          normalizePhone(lead.phone),
+          lead.email,
+          lead.farmName,
+          lead.emirate,
+          lead.location,
+          lead.farmSizeHa,
+          lead.crops,
+          lead.notes,
+        ],
+      );
+      // An event that keeps the same stage is how an edit appears in the history.
+      await client.query(
+        `INSERT INTO lead_events (lead_id, from_status, to_status, actor_user_id, actor_name, note)
+         VALUES ($1, $2, $2, $3, $4, $5)`,
+        [leadId, status, user.id, user.fullName, `Changed: ${changed.join(", ")}`],
+      );
+      return { saved: true };
+    });
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      return { status: "error", message: DUPLICATE_MESSAGE, values };
+    }
+    console.error("updateLead failed:", error instanceof Error ? error.message : error);
+    return { status: "error", message: GENERIC_ERROR, values };
+  }
+
+  if ("problem" in outcome) return { status: "error", message: outcome.problem, values };
+  if ("duplicates" in outcome) {
+    return { status: "error", message: DUPLICATE_MESSAGE, fieldErrors: outcome.duplicates, values };
+  }
+
+  revalidatePath("/user/leads");
+  revalidatePath(`/user/leads/${leadId}`);
+  redirect(`/user/leads/${leadId}` as Route);
 }
 
 /**

@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 
 const STATS = [
   { value: "4", label: "Role-based portals" },
-  { value: "5 days", label: "Quotation validity" },
+  { value: "5 days", label: "Deal validity" },
   { value: "5%", label: "VAT calculated for you" },
   { value: "100%", label: "Server-side pricing" },
 ];
@@ -34,7 +34,7 @@ const STEPS: { title: string; text: string; icon: LucideIcon }[] = [
     icon: Layers,
   },
   {
-    title: "Build a quotation",
+    title: "Build a deal",
     text: "Sales picks a farmer, a delivery method and products. Prices and VAT calculate instantly.",
     icon: Sprout,
   },
@@ -45,7 +45,7 @@ const STEPS: { title: string; text: string; icon: LucideIcon }[] = [
   },
   {
     title: "Customer accepts",
-    text: "The customer reviews the approved quotation and accepts or rejects it, ready for a sales order.",
+    text: "The customer reviews the approved deal and accepts or rejects it, ready for a sales order.",
     icon: CalendarClock,
   },
 ];
@@ -68,7 +68,7 @@ const FEATURES: { title: string; text: string; icon: LucideIcon }[] = [
   },
   {
     title: "5-day validity",
-    text: "Every quotation carries a valid-until date and is flagged once it expires.",
+    text: "Every deal carries a valid-until date and is flagged once it expires.",
     icon: CalendarClock,
   },
   {
@@ -125,7 +125,7 @@ export default function HomePage() {
                 Agri-tech sales prototype
               </p>
               <h1 className="text-navy motion-safe:animate-rise mt-6 text-5xl leading-[1.05] font-semibold tracking-tight [animation-delay:100ms] sm:text-6xl lg:text-7xl">
-                From farm quotation to{" "}
+                From farm deal to{" "}
                 <span className="text-gradient motion-safe:animate-shimmer">cash</span>, beautifully
                 simple.
               </h1>
@@ -333,7 +333,7 @@ export default function HomePage() {
               id="features-heading"
               className="font-display mt-3 text-4xl font-semibold sm:text-5xl"
             >
-              Everything a quotation needs
+              Everything a deal needs
             </h2>
           </div>
           <ul className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -363,7 +363,7 @@ export default function HomePage() {
               See it in action in under a minute
             </h2>
             <p className="mx-auto mt-3 max-w-xl text-white/70">
-              Open a portal with the demo login and follow a quotation from draft to decision.
+              Open a portal with the demo login and follow a deal from draft to decision.
             </p>
             <a
               href="#portals"
@@ -386,8 +386,8 @@ export default function HomePage() {
               <span className="font-display text-lg font-semibold">Silal Sales-to-Cash</span>
             </Link>
             <p className="mt-4 max-w-xs text-sm text-white/65">
-              A connected sales-to-cash workflow for agri-food: from farm quotation to approved
-              order to payment.
+              A connected sales-to-cash workflow for agri-food: from farm deal to approved order to
+              payment.
             </p>
           </div>
           <div>

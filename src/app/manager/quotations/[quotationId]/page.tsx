@@ -10,7 +10,7 @@ import { DecisionForm } from "@/features/quotations/components/decision-form";
 import { QuotationSummary } from "@/features/quotations/components/quotation-summary";
 import { getQuotationForReview } from "@/features/quotations/queries";
 
-export const metadata: Metadata = { title: "Review quotation | Silal Sales-to-Cash" };
+export const metadata: Metadata = { title: "Review deal | Silal Sales-to-Cash" };
 
 async function ReviewQuotation({
   params,
@@ -26,10 +26,10 @@ async function ReviewQuotation({
   return (
     <>
       <PageHeader
-        title={`Quotation ${quotation.number}`}
+        title={`Deal ${quotation.number}`}
         action={
           <Link href="/manager/quotations" className={buttonVariants({ variant: "outline" })}>
-            Back to quotations
+            Back to deals
           </Link>
         }
       />

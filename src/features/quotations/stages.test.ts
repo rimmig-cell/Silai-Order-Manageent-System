@@ -123,7 +123,7 @@ describe("buildQuotationProgress", () => {
       },
       [5, "done", "Payment received", "completed"],
     ],
-  ])("places a quotation: %s", (_name, input, expected) => {
+  ])("places a deal: %s", (_name, input, expected) => {
     expect(summary(input)).toEqual(expected);
   });
 

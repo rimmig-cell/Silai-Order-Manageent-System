@@ -33,14 +33,14 @@ export function ResponseForm({
       <div>
         <h2 className="font-display text-xl font-semibold">Your response</h2>
         <p className="text-muted-foreground mt-1 text-sm">
-          Please accept or reject this quotation. Your response is final and is recorded with your
-          name, the date and the time.
+          Please accept or reject this deal. Your response is final and is recorded with your name,
+          the date and the time.
         </p>
       </div>
 
       {isExpired ? (
         <p role="note" className="text-muted-foreground text-sm">
-          This quotation has expired, so it can no longer be accepted. You can still reject it.
+          This deal has expired, so it can no longer be accepted. You can still reject it.
         </p>
       ) : null}
       {message ? (
@@ -62,7 +62,7 @@ export function ResponseForm({
           className="h-11 rounded-full px-6"
           disabled={pending || isExpired}
         >
-          {pending ? "Saving…" : "Accept Quotation"}
+          {pending ? "Saving…" : "Accept Deal"}
         </Button>
         <Button
           type="submit"
@@ -73,7 +73,7 @@ export function ResponseForm({
           className="text-destructive hover:text-destructive h-11 rounded-full px-6"
           disabled={pending}
         >
-          Reject Quotation
+          Reject Deal
         </Button>
       </div>
     </form>

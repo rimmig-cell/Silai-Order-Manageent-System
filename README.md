@@ -81,7 +81,8 @@ only their own quotations. The assistant presents **one quotation at a time**: a
 **Reject Quotation** reply buttons. **It then waits for the customer to click**; it never answers
 for them and only moves to the next quotation after an answer. A rejection asks for an optional
 reason, and the assistant confirms what was recorded. Earlier answers appear as history.
-"All quotations" is a plain list view and each card links to a full details page.
+The chat is the only item in the customer's menu: there are no separate quotation or order lists
+(their old addresses lead to the chat). Payment links and receipts are reached from the chat.
 
 **Arabic.** The customer's chat screen (only) is in Arabic and laid out right-to-left, so the
 buttons named above appear in Arabic. Customer and product names, units and typed messages are
@@ -106,6 +107,8 @@ Disqualified**. Stages cannot be skipped or reopened, disqualifying needs a reas
 is kept in the stage history. Qualifying creates the customer record. Duplicates are blocked on
 phone (any format), email, and name within the same emirate, against all customers and open leads;
 disqualified leads do not block a new enquiry. Each user sees only their own leads (migration 013).
+**Edit details** on a lead corrects it while it is New or In progress; the duplicate check runs
+again and the history records which details changed. Qualified and disqualified leads are closed.
 
 **Product price history.** Prices are child records of a product (`product_prices`, migration
 014): each change stores the old price, the new price, who made it and when. Users open a product
@@ -114,17 +117,15 @@ the same, including cost, below the product edit form. History starts when migra
 existing products get their then-current prices as the opening entry.
 
 **Quotation path (User portal only).** Opening a quotation shows the deal summary (value, owner,
-delivery, time open or time to cash) and a path: **New → Qualified → Quoting → Customer review →
+delivery, time open or time to cash) and a path: **New → Qualified → Deal setup → Customer review →
 Order and payment → Won**, with times (UAE) and the current stage. Rejected, declined and expired
 quotations show where they stopped. New and Qualified times come from the lead for a customer's
-first quotation; otherwise they read "Existing customer". Under it, **Fulfilment** tracks payment
-confirmation only: booking, tax invoice, seedling production and delivery are shown as not tracked
-yet. Below are the status banner, commercials, details and the live chat. Cost and margin are
+first quotation; otherwise they read "Existing customer". The path ends at Won. Below it are the status banner, commercials, details and the live chat. Cost and margin are
 never shown.
 
 **Customer profile and chat (User portal).** In **Customers**, a sales user opens a customer to see
-a profile with tabs: **Overview** (key figures, spend by quarter, product mix, recent deals, contact,
-farm and the chat), **Deals**, **Orders and payments**, **Conversations**, **Documents** and
+a profile with tabs: **Overview** (six key figures, recent deals,
+contacts, farm and the chat), **Deals**, **Orders and payments**, **Conversations**, **Documents** and
 **Activity**. Deals, documents and win rate cover only the user's own quotations; orders and spend
 cover all of the customer's orders. Cost and margin are never shown. **New deal** starts a quotation
 with the customer already selected. The chat is built into the customer overview and the quotation
@@ -146,6 +147,32 @@ sales users. A customer can only ever read and write their own thread.
   always possible.
 - `quotations.sales_order_eligible` is a database-generated flag: true only when the quotation is
   approved by a manager **and** accepted by the customer. Sales order creation itself is not built.
+
+**Lead path and suggested messages.** The lead stages are drawn as the same arrow path as
+quotations, with the time (UAE) each stage was reached. The User portal chat offers ready-made
+Arabic messages as short buttons above the message box (point at one to preview the Arabic and
+English); on a quotation the first ones
+match its stage. Choosing one only fills the box, so it can be edited before sending.
+
+**Contacts and reports (User portal).** **Add contact** on a customer's overview saves more contact
+people (name, role, phone, email, language) in `customer_contacts` (migration 015); the same phone
+cannot be added twice. **Reports & dashboard** in the menu holds the charts: key figures, spend by
+quarter, deals by stage, product mix and top customers, for everyone or one customer. Cost and
+margin are never shown.
+
+**Two-way chat.** The sales user and the customer share one live thread (checked every 4 seconds).
+The user's side also shows what the assistant sent the customer for that user's own quotations:
+the quotation, the customer's answer, order approval, the payment link (shown, not payable by
+staff), payment updates and the receipt download. Grey ticks mean delivered and blue ticks mean the
+other side has had the chat open (`chat_reads`, migration 016).
+
+**Naming.** The interface calls quotations **Deals**. Page addresses (`/quotations`), document
+numbers (`DL-...`, once `DL-...`), the code and the database keep the word quotation, as does this README. The
+customer's Arabic chat is unchanged.
+
+**Deal history.** Below the deal details (beside the chat, at the same size), a deal lists all ten process steps, from enquiry to
+confirmed payment: completed ones with who and when, the current one, and those remaining. A
+rejected, declined or expired deal shows where it stopped.
 
 ## Tables and pagination
 
@@ -185,7 +212,8 @@ reason) + a fresh link_, and finally _payment confirmed + receipt download_.
   evidence, then verify or reject (a reason is required to reject).
 - Only **one live payment per order** is allowed (enforced by the database). Verified payments
   get a receipt number and a downloadable **PDF receipt**, available to the paying customer, the
-  Manager and Admin.
+  Manager, Admin and the sales user who prepared that quotation (from the customer's **Documents**
+  tab).
 
 ## Environment variables
 

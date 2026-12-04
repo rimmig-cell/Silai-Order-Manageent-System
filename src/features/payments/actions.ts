@@ -52,7 +52,6 @@ async function lockPayableOrder(
 }
 
 function revalidateOrder(orderId: string) {
-  revalidatePath("/customer/orders");
   revalidatePath(`/customer/orders/${orderId}`);
   revalidatePath("/manager/payments");
   revalidatePath("/manager/orders");

@@ -1,3 +1,4 @@
+import { markChatRead } from "@/features/messages/reads";
 import { loadCustomerChat } from "@/features/quotations/queries";
 import { getSession } from "@/server/auth/session";
 
@@ -14,6 +15,8 @@ export async function GET() {
   }
 
   try {
+    // The chat only asks while it is on screen, so asking means the customer has seen it.
+    await markChatRead(user.customerId, "customer");
     const { quotations, orders, messages } = await loadCustomerChat(user);
     return Response.json({ quotations, orders, messages }, { headers: NO_STORE });
   } catch (error) {

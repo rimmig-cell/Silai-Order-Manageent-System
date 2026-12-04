@@ -39,7 +39,7 @@ export type QuotationProgress = {
 type Step = Omit<QuotationStage, "key" | "title">;
 
 const TITLES: Record<QuotationStage["key"], string> = {
-  preparation: "Quotation preparation",
+  preparation: "Deal preparation",
   approval: "Manager approval",
   acceptance: "Customer acceptance",
   order: "Sales order approval",
@@ -68,11 +68,11 @@ function walk(input: QuotationProgressInput): { steps: Step[]; nextStep: string 
     return validityPassed
       ? {
           steps: [at("failed", "Expired before submission", input.issueDate)],
-          nextStep: "This draft can no longer be submitted. Create a new quotation.",
+          nextStep: "This draft can no longer be submitted. Create a new deal.",
         }
       : {
           steps: [at("current", "Draft in preparation", input.issueDate)],
-          nextStep: "Review the quotation and submit it for manager approval.",
+          nextStep: "Review the deal and submit it for manager approval.",
         };
   }
 
@@ -87,21 +87,21 @@ function walk(input: QuotationProgressInput): { steps: Step[]; nextStep: string 
     return {
       steps,
       nextStep: validityPassed
-        ? "The validity period has ended. Create a new quotation."
-        : "A manager will approve or reject this quotation.",
+        ? "The validity period has ended. Create a new deal."
+        : "A manager will approve or reject this deal.",
     };
   }
 
   if (status === "rejected") {
     steps.push(at("failed", "Rejected by manager", input.decidedDate));
-    return { steps, nextStep: "This quotation is closed. Create a revised quotation if needed." };
+    return { steps, nextStep: "This deal is closed. Create a revised deal if needed." };
   }
 
   steps.push(done("Approved", input.decidedDate));
 
   if (customerResponse === "rejected") {
     steps.push(at("failed", "Declined by customer", input.respondedDate));
-    return { steps, nextStep: "This quotation is closed. Follow up with the customer." };
+    return { steps, nextStep: "This deal is closed. Follow up with the customer." };
   }
 
   if (customerResponse === null) {
@@ -113,8 +113,8 @@ function walk(input: QuotationProgressInput): { steps: Step[]; nextStep: string 
     return {
       steps,
       nextStep: validityPassed
-        ? "The customer can no longer accept this quotation. Create a new one."
-        : "The customer will accept or reject this quotation in their portal.",
+        ? "The customer can no longer accept this deal. Create a new one."
+        : "The customer will accept or reject this deal in their portal.",
     };
   }
 

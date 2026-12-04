@@ -90,7 +90,7 @@ export function QuotationSummary({
         </section>
       ) : quotation.status === "approved" && viewer === "staff" ? (
         <p role="note" className="rounded-lg border border-amber-500/40 bg-amber-50 p-4 text-sm">
-          Approved. Waiting for the customer to accept or reject this quotation.
+          Approved. Waiting for the customer to accept or reject this deal.
         </p>
       ) : null}
       {viewer === "staff" && quotation.salesOrder ? (
@@ -118,7 +118,7 @@ export function QuotationSummary({
 
       <dl className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
         <div>
-          <dt className="text-muted-foreground">Quotation</dt>
+          <dt className="text-muted-foreground">Deal</dt>
           <dd className="flex items-center gap-2 font-medium">
             <span className="font-mono">{quotation.number}</span>
             <QuotationStatusBadge

@@ -93,20 +93,3 @@ export async function getManagerStats() {
     ordersPending: n(row?.orders_pending),
   };
 }
-
-/** Customer: counts for this customer's approved quotations only. */
-export async function getCustomerStats() {
-  const user = await requireRole("customer");
-  if (!user.customerId) return { awaiting: 0, accepted: 0, rejected: 0 };
-  await connection();
-  const result = await query<{ awaiting: string; accepted: string; rejected: string }>(
-    `SELECT
-        count(*) FILTER (WHERE customer_response IS NULL) AS awaiting,
-        count(*) FILTER (WHERE customer_response = 'accepted') AS accepted,
-        count(*) FILTER (WHERE customer_response = 'rejected') AS rejected
-       FROM quotations WHERE customer_id = $1 AND status = 'approved'`,
-    [user.customerId],
-  );
-  const row = result.rows[0];
-  return { awaiting: n(row?.awaiting), accepted: n(row?.accepted), rejected: n(row?.rejected) };
-}

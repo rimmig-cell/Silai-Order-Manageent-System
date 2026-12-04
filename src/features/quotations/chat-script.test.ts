@@ -79,7 +79,7 @@ describe("buildInitialChat", () => {
     expect(openId).toBeNull();
   });
 
-  it("presents one pending quotation and then waits for the customer", () => {
+  it("presents one pending deal and then waits for the customer", () => {
     const { items, queue, openId } = buildInitialChat({ ...base, quotations: [quotation()] });
     expect(items.map((item) => item.kind)).toEqual(["date", "bot", "bot", "bot", "quote", "ask"]);
     expect(items.at(-1)).toMatchObject({ kind: "ask", quotationId: "q1" });
@@ -90,7 +90,7 @@ describe("buildInitialChat", () => {
     );
   });
 
-  it("with several pending quotations, asks about only the first and queues the rest", () => {
+  it("with several pending deals, asks about only the first and queues the rest", () => {
     const { items, queue, openId } = buildInitialChat({
       ...base,
       quotations: [
@@ -107,7 +107,7 @@ describe("buildInitialChat", () => {
     expect(botTexts(items).join(" ")).toContain("واحداً تلو الآخر");
   });
 
-  it("shows answered quotations as instant history with the customer's reply", () => {
+  it("shows answered deals as instant history with the customer's reply", () => {
     const answered = quotation({
       id: "q9",
       number: "QT-2026-0006",
@@ -125,7 +125,7 @@ describe("buildInitialChat", () => {
     expect(openId).toBeNull();
   });
 
-  it("puts earlier answers before the pending quotation", () => {
+  it("puts earlier answers before the pending deal", () => {
     const answered = quotation({
       id: "a",
       number: "QT-A",
@@ -176,11 +176,11 @@ describe("confirmationText with a sales order", () => {
 });
 
 describe("askText", () => {
-  it("asks for approval with the total for a valid quotation", () => {
+  it("asks for approval with the total for a valid deal", () => {
     expect(askText(quotation())).toContain("هل تود قبول عرض السعر QT-2026-0004؟");
   });
 
-  it("explains an expired quotation can only be rejected", () => {
+  it("explains an expired deal can only be rejected", () => {
     expect(askText(quotation({ expired: true }))).toContain("لا يزال بإمكانك رفضه");
   });
 });
@@ -273,7 +273,7 @@ describe("orderUpdates (payment link)", () => {
 });
 
 describe("buildInitialChat with orders", () => {
-  it("places the payment link before the next quotation question", () => {
+  it("places the payment link before the next deal question", () => {
     const { items } = buildInitialChat({
       ...base,
       quotations: [quotation({ id: "p", number: "QT-P" })],

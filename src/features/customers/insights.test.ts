@@ -4,6 +4,7 @@ import {
   customerActivity,
   customerSummary,
   dealStage,
+  dealsByStage,
   productMix,
   spendByQuarter,
   type CustomerOrder,
@@ -46,8 +47,8 @@ const lost = deal({ id: "l", status: "rejected", decidedDate: TODAY });
 
 describe("dealStage", () => {
   it.each([
-    [deal(), "open", "Quoting · pending approval"],
-    [deal({ status: "draft" }), "open", "Quoting · draft"],
+    [deal(), "open", "Deal setup · pending approval"],
+    [deal({ status: "draft" }), "open", "Deal setup · draft"],
     [deal({ status: "approved" }), "open", "Awaiting customer"],
     [deal({ status: "approved", validUntil: "2026-12-01" }), "expired", "Expired"],
     [won, "won", "Won"],
@@ -85,6 +86,17 @@ describe("customerSummary", () => {
       avgDaysToPay: null,
       lastOrderDate: null,
     });
+  });
+});
+
+describe("dealsByStage", () => {
+  it("counts and totals each outcome", () => {
+    expect(dealsByStage([deal(), won, lost], TODAY).map((row) => [row.kind, row.count])).toEqual([
+      ["open", 1],
+      ["won", 1],
+      ["lost", 1],
+      ["expired", 0],
+    ]);
   });
 });
 

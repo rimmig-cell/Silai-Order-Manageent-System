@@ -60,7 +60,16 @@ export function ProfileTabs({ customerId, active }: { customerId: string; active
   );
 }
 
-export function ProfileHeader({ customer, since }: { customer: Customer; since: string | null }) {
+export function ProfileHeader({
+  customer,
+  since,
+  compact = false,
+}: {
+  customer: Customer;
+  since: string | null;
+  /** A shorter card for tabs that need the height, such as the chat. */
+  compact?: boolean;
+}) {
   const chips = [
     customer.code,
     customer.emirate,
@@ -69,18 +78,34 @@ export function ProfileHeader({ customer, since }: { customer: Customer; since: 
   const contact = customer.contactPerson ?? customer.name;
 
   return (
-    <header className="bg-card shadow-soft flex flex-wrap items-center gap-5 rounded-2xl border p-5 sm:p-6">
+    <header
+      className={cn(
+        "bg-card shadow-soft flex flex-wrap items-center gap-5 rounded-2xl border",
+        compact ? "px-4 py-3" : "p-5 sm:p-6",
+      )}
+    >
       <span
         aria-hidden
-        className="bg-primary flex size-20 shrink-0 items-center justify-center rounded-2xl text-2xl font-semibold text-white"
+        className={cn(
+          "bg-primary flex shrink-0 items-center justify-center rounded-2xl font-semibold text-white",
+          compact ? "size-12 text-base" : "size-20 text-2xl",
+        )}
       >
         {initials(customer.name)}
       </span>
       <div className="min-w-0 flex-1">
-        <h1 className="text-navy text-2xl font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-3xl">
+        <h1
+          className={cn(
+            "text-navy font-semibold tracking-tight [overflow-wrap:anywhere]",
+            compact ? "text-lg" : "text-2xl sm:text-3xl",
+          )}
+        >
           {customer.name}
         </h1>
-        <ul className="mt-2 flex flex-wrap items-center gap-2" aria-label="Customer facts">
+        <ul
+          className={cn("flex flex-wrap items-center gap-2", compact ? "mt-1" : "mt-2")}
+          aria-label="Customer facts"
+        >
           <li>
             <Pill tone="lime">{CUSTOMER_TYPE_LABELS[customer.customerType]}</Pill>
           </li>
@@ -94,9 +119,11 @@ export function ProfileHeader({ customer, since }: { customer: Customer; since: 
           ))}
         </ul>
       </div>
-      <div className="flex flex-wrap items-center gap-5">
+      <div className={cn("flex-wrap items-center gap-5", compact ? "hidden xl:flex" : "flex")}>
         <div>
-          <p className="text-muted-foreground mb-1 text-sm">Main contact</p>
+          <p className={cn("text-muted-foreground mb-1 text-sm", compact && "sr-only")}>
+            Main contact
+          </p>
           <p className="flex items-center gap-2.5 font-semibold">
             <Avatar name={contact} />
             <span className="leading-tight">

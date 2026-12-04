@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { GENERAL_SUGGESTIONS } from "@/features/messages/suggestions";
 import type { ChatMessage } from "@/features/messages/types";
 
 const send = vi.hoisted(() => vi.fn());
@@ -127,6 +128,25 @@ describe("StaffChat", () => {
     ];
     await pass();
     expect(screen.getByText("Reply from customer")).toBeInTheDocument();
+  });
+
+  it("puts a suggested Arabic message in the box without sending it", () => {
+    renderChat();
+    const suggestion = screen.getByRole("button", { name: /السلام عليكم/ });
+    fireEvent.click(suggestion);
+    expect(screen.getByRole("textbox", { name: /Message Liwa/ })).toHaveValue(
+      GENERAL_SUGGESTIONS[0]?.text,
+    );
+    expect(suggestion).toHaveAttribute("aria-pressed", "true");
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("can hide and show the quick replies", () => {
+    renderChat();
+    const toggle = screen.getByRole("button", { name: /Quick replies/ });
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: /السلام عليكم/ })).not.toBeInTheDocument();
   });
 
   it("shows an error when sending fails", async () => {

@@ -28,7 +28,7 @@ export default function UserCustomersPage(props: PageProps<"/user/customers">) {
     <>
       <PageHeader
         title="Customers"
-        description="Active customers. Open one to see their quotations and orders, or start a chat."
+        description="Active customers. Click a name to see their deals, orders and chat."
         action={
           <Link href="/user/leads/new" className={buttonVariants({ size: "lg" })}>
             <UserPlus aria-hidden /> New lead

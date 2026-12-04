@@ -25,7 +25,7 @@ export function ManagerOrdersTable({ orders, empty }: { orders: OrderListItem[];
       <TableHeader>
         <TableRow>
           <TableHead scope="col">Order</TableHead>
-          <TableHead scope="col">Quotation</TableHead>
+          <TableHead scope="col">Deal</TableHead>
           <TableHead scope="col">Customer</TableHead>
           <TableHead scope="col">Created</TableHead>
           <TableHead scope="col" className="text-right">

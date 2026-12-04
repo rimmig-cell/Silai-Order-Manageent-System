@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { QuotationsTable } from "@/features/quotations/components/quotations-table";
 import { listMyQuotations } from "@/features/quotations/queries";
 
-export const metadata: Metadata = { title: "Quotations | Silal Sales-to-Cash" };
+export const metadata: Metadata = { title: "Deals | Silal Sales-to-Cash" };
 
 async function QuotationsList({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const query = await searchParams;
@@ -17,7 +17,7 @@ async function QuotationsList({ searchParams }: { searchParams: Promise<SearchPa
   return (
     <>
       <QuotationsTable quotations={items} />
-      <Pagination info={info} pathname="/user/quotations" searchParams={query} label="Quotations" />
+      <Pagination info={info} pathname="/user/quotations" searchParams={query} label="Deals" />
     </>
   );
 }
@@ -26,15 +26,15 @@ export default function UserQuotationsPage(props: PageProps<"/user/quotations">)
   return (
     <>
       <PageHeader
-        title="My quotations"
-        description="Quotations you have created. Each is valid for 5 days from its issue date."
+        title="My deals"
+        description="Deals you have created. Each is valid for 5 days from its issue date."
         action={
           <Link href="/user/quotations/new" className={buttonVariants()}>
-            New quotation
+            New deal
           </Link>
         }
       />
-      <Suspense fallback={<p className="text-muted-foreground text-sm">Loading quotations…</p>}>
+      <Suspense fallback={<p className="text-muted-foreground text-sm">Loading deals…</p>}>
         <QuotationsList searchParams={props.searchParams} />
       </Suspense>
     </>

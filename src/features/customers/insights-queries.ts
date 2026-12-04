@@ -6,9 +6,11 @@ import { z } from "zod";
 import type { CustomerOrder, Deal, ProductValue } from "@/features/customers/insights";
 import { ORDER_STATUSES } from "@/features/orders/constants";
 import { PAYMENT_STATUSES } from "@/features/payments/constants";
+import type { Paged } from "@/lib/pagination";
 import { CUSTOMER_RESPONSES, QUOTATION_STATUSES } from "@/features/quotations/constants";
 import { requireRole } from "@/server/auth/session";
 import { query } from "@/server/db/client";
+import { queryPage } from "@/server/db/paginate";
 
 const dubaiDate = (column: string) => `to_char(${column} AT TIME ZONE 'Asia/Dubai', 'YYYY-MM-DD')`;
 
@@ -39,22 +41,96 @@ type OrderRow = {
   paid_date: string | null;
 };
 
-/**
- * User: the commercial record of one customer. Quotations are only the signed-in user's own;
- * orders are all of the customer's. Cost, margin and staff comments are never selected.
- */
-export async function getCustomerRecord(customerId: string): Promise<{
+type CustomerRecord = {
   since: string | null;
   deals: Deal[];
   orders: CustomerOrder[];
   productValues: ProductValue[];
-}> {
+};
+
+/**
+ * User: the commercial record of one customer. Quotations are only the signed-in user's own;
+ * orders are all of the customer's. Cost, margin and staff comments are never selected.
+ */
+export async function getCustomerRecord(customerId: string): Promise<CustomerRecord> {
   const user = await requireRole("user");
   await connection();
   if (!z.uuid().safeParse(customerId).success) {
     return { since: null, deals: [], orders: [], productValues: [] };
   }
+  return loadRecord(user.id, customerId);
+}
 
+/** User: the same record across every customer (`null`) or for one, for reports. */
+export async function getSalesReport(customerId: string | null): Promise<CustomerRecord> {
+  const user = await requireRole("user");
+  await connection();
+  if (customerId !== null && !z.uuid().safeParse(customerId).success) {
+    return { since: null, deals: [], orders: [], productValues: [] };
+  }
+  return loadRecord(user.id, customerId);
+}
+
+/**
+ * User: receipts of verified payments on this customer's orders that came from the signed-in
+ * user's own quotations, keyed by quotation id.
+ */
+export async function listMyReceipts(
+  customerId: string,
+): Promise<Map<string, { paymentId: string; number: string }>> {
+  const user = await requireRole("user");
+  await connection();
+  if (!z.uuid().safeParse(customerId).success) return new Map();
+  const result = await query<{ quotation_id: string; payment_id: string; receipt_number: string }>(
+    `SELECT q.id AS quotation_id, p.id AS payment_id, p.receipt_number
+       FROM payments p
+       JOIN sales_orders so ON so.id = p.sales_order_id
+       JOIN quotations q ON q.id = so.quotation_id
+      WHERE q.created_by = $1 AND q.customer_id = $2
+        AND p.status = 'verified' AND p.receipt_number IS NOT NULL`,
+    [user.id, customerId],
+  );
+  return new Map(
+    result.rows.map((row) => [
+      row.quotation_id,
+      { paymentId: row.payment_id, number: row.receipt_number },
+    ]),
+  );
+}
+
+/** User: one page of customers ranked by the value of their paid orders. */
+export async function listTopCustomers(
+  page: number,
+): Promise<Paged<{ id: string; name: string; orders: number; paidFils: number }>> {
+  await requireRole("user");
+  await connection();
+  const { rows, info } = await queryPage<{
+    id: string;
+    name: string;
+    orders: string;
+    paid: string;
+  }>(
+    `SELECT c.id, c.name, count(*) AS orders, sum(so.total_fils) AS paid
+       FROM sales_orders so
+       JOIN customers c ON c.id = so.customer_id
+      WHERE so.status = 'paid' AND c.is_active
+      GROUP BY c.id, c.name
+      ORDER BY paid DESC, c.name, c.id`,
+    [],
+    page,
+  );
+  return {
+    items: rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      orders: Number(row.orders),
+      paidFils: Number(row.paid),
+    })),
+    info,
+  };
+}
+
+async function loadRecord(userId: string, customerId: string | null): Promise<CustomerRecord> {
   const [customer, deals, orders, products] = await Promise.all([
     query<{ since: string }>(
       `SELECT ${dubaiDate("created_at")} AS since FROM customers WHERE id = $1`,
@@ -72,9 +148,9 @@ export async function getCustomerRecord(customerId: string): Promise<{
                      WHERE quotation_id = q.id ORDER BY position) AS products
          FROM quotations q
          LEFT JOIN sales_orders so ON so.quotation_id = q.id
-        WHERE q.created_by = $1 AND q.customer_id = $2
+        WHERE q.created_by = $1 AND ($2::uuid IS NULL OR q.customer_id = $2)
         ORDER BY q.created_at DESC`,
-      [user.id, customerId],
+      [userId, customerId],
     ),
     query<OrderRow>(
       `SELECT so.id, so.number, q.number AS quotation_number, so.status, so.total_fils,
@@ -88,7 +164,7 @@ export async function getCustomerRecord(customerId: string): Promise<{
            SELECT status, verified_at FROM payments
             WHERE sales_order_id = so.id ORDER BY submitted_at DESC LIMIT 1
          ) p ON true
-        WHERE so.customer_id = $1 AND so.status <> 'draft'
+        WHERE ($1::uuid IS NULL OR so.customer_id = $1) AND so.status <> 'draft'
         ORDER BY so.created_at DESC`,
       [customerId],
     ),
@@ -96,7 +172,8 @@ export async function getCustomerRecord(customerId: string): Promise<{
       `SELECT i.name, sum(i.line_total_fils) AS net_fils
          FROM sales_order_items i
          JOIN sales_orders so ON so.id = i.sales_order_id
-        WHERE so.customer_id = $1 AND so.status IN ('pending_approval', 'approved', 'paid')
+        WHERE ($1::uuid IS NULL OR so.customer_id = $1)
+          AND so.status IN ('pending_approval', 'approved', 'paid')
         GROUP BY i.name`,
       [customerId],
     ),

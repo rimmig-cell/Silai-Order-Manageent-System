@@ -32,7 +32,7 @@ async function ManagerStats() {
       >
         <div>
           <p className="font-display text-2xl font-semibold">
-            {stats.pending} quotation{stats.pending === 1 ? "" : "s"} awaiting review
+            {stats.pending} deal{stats.pending === 1 ? "" : "s"} awaiting review
           </p>
           <p className="text-muted-foreground mt-1 text-sm">
             {stats.pending === 0
@@ -44,7 +44,7 @@ async function ManagerStats() {
           href="/manager/quotations"
           className={cn(buttonVariants({ size: "lg" }), "h-11 rounded-full px-6")}
         >
-          Review quotations
+          Review deals
         </Link>
       </section>
 
@@ -89,7 +89,7 @@ export default function ManagerPage() {
   return (
     <PortalOverview
       role="manager"
-      summary="Review submitted quotations and approve or reject them with a clear comment."
+      summary="Review submitted deals and approve or reject them with a clear comment."
     >
       <Suspense fallback={<div className="bg-muted h-32 animate-pulse rounded-2xl" />}>
         <ManagerStats />
@@ -97,7 +97,7 @@ export default function ManagerPage() {
       <div className="grid gap-4 md:grid-cols-2">
         <QuickLink
           href="/manager/quotations"
-          title="All quotations"
+          title="All deals"
           description="Pending and decided"
           icon={ClipboardList}
         />

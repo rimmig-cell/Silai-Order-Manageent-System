@@ -17,7 +17,7 @@ const COPY = {
   },
   in_progress: {
     title: "Decision",
-    help: "Qualifying creates a customer record, ready for quotations. Disqualifying needs a reason. Both are final.",
+    help: "Qualifying creates a customer record, ready for deals. Disqualifying needs a reason. Both are final.",
     label: "Note (required to disqualify)",
   },
 };

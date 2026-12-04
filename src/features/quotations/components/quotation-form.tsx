@@ -1,5 +1,6 @@
 "use client";
 
+import { Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 
@@ -20,6 +21,31 @@ import { cn } from "@/lib/utils";
 import { initialActionState } from "@/types/action-state";
 
 type Line = { key: number; productId: string; quantity: string };
+
+/** A read-only amount in a product row, lined up with the inputs beside it. */
+function Figure({
+  label,
+  strong = false,
+  children,
+}: {
+  label: string;
+  strong?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="grid gap-2">
+      <span className="text-sm font-medium">{label}</span>
+      <span
+        className={cn(
+          "flex min-h-10 items-center text-sm whitespace-nowrap",
+          strong ? "font-semibold" : "text-muted-foreground",
+        )}
+      >
+        {children}
+      </span>
+    </div>
+  );
+}
 
 export function QuotationForm({
   customers,
@@ -63,6 +89,17 @@ export function QuotationForm({
 
   function updateLine(key: number, patch: Partial<Line>) {
     setLines((current) => current.map((line) => (line.key === key ? { ...line, ...patch } : line)));
+  }
+
+  /** Removes a product from the quotation. The only row is emptied instead, so one stays. */
+  function removeLine(key: number) {
+    if (lines.length > 1) {
+      setLines((current) => current.filter((line) => line.key !== key));
+      return;
+    }
+    // A new key gives a fresh row, without any error left over from the removed one.
+    setLines([{ key: nextKey, productId: "", quantity: "1" }]);
+    setNextKey((value) => value + 1);
   }
 
   const customerError = errors.customerId?.[0];
@@ -141,7 +178,7 @@ export function QuotationForm({
             return (
               <div
                 key={line.key}
-                className="bg-muted/40 grid items-start gap-3 rounded-xl border p-4 sm:grid-cols-[1fr_8rem_9rem_auto]"
+                className="bg-muted/40 grid items-start gap-3 rounded-xl border p-4 sm:grid-cols-[minmax(0,1fr)_7.5rem_6.5rem_7.5rem_auto]"
               >
                 <FormField
                   id={`productId-${line.key}`}
@@ -164,6 +201,9 @@ export function QuotationForm({
                       ))}
                   </NativeSelect>
                 </FormField>
+                <Figure label="Price">
+                  {product && method ? formatAED(unitPriceFils(product, method.code)) : "—"}
+                </Figure>
                 <FormField id={`quantity-${line.key}`} label="Quantity" error={quantityError}>
                   <Input
                     {...fieldA11y(`quantity-${line.key}`, quantityError)}
@@ -173,27 +213,20 @@ export function QuotationForm({
                     onChange={(event) => updateLine(line.key, { quantity: event.target.value })}
                   />
                 </FormField>
-                <div className="grid gap-1 pt-6 text-sm">
-                  {product && method ? (
-                    <>
-                      <span className="text-muted-foreground text-xs">
-                        {formatAED(unitPriceFils(product, method.code))} each
-                      </span>
-                      <span className="font-medium">
-                        {lineTotal === null ? "—" : formatAED(lineTotal)}
-                      </span>
-                    </>
-                  ) : null}
-                </div>
-                <div className="pt-6">
+                <Figure label="Total" strong>
+                  {typeof lineTotal === "number" ? formatAED(lineTotal) : "—"}
+                </Figure>
+                <div className="justify-self-end pt-7">
                   <Button
                     type="button"
                     variant="ghost"
-                    size="sm"
-                    disabled={lines.length === 1}
-                    onClick={() => setLines((current) => current.filter((l) => l.key !== line.key))}
+                    size="icon"
+                    aria-label={`Remove product ${index + 1}`}
+                    title="Remove product"
+                    className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                    onClick={() => removeLine(line.key)}
                   >
-                    Remove<span className="sr-only"> product {index + 1}</span>
+                    <Trash2 className="size-5" aria-hidden />
                   </Button>
                 </div>
               </div>

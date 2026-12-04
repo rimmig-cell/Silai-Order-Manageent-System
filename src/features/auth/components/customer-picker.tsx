@@ -6,7 +6,7 @@ import { NativeSelect } from "@/components/ui/select";
 import { customerPickerLoginAction } from "@/features/auth/actions";
 import { listCustomersForLogin } from "@/server/auth/customer-login";
 
-const HINT = "Demo mode: choose a customer to open their quotations.";
+const HINT = "Demo mode: choose a customer to open their deals.";
 
 /** Dropdown of customers: choosing one and pressing the button opens that customer's portal. */
 export async function CustomerPicker() {
@@ -28,7 +28,7 @@ export async function CustomerPicker() {
         </NativeSelect>
       </FormField>
       <Button type="submit" className="h-11 rounded-full">
-        Open my quotations
+        Open my deals
       </Button>
     </form>
   );

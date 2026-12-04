@@ -12,11 +12,11 @@ export async function lockDuplicateCheck(client: PoolClient): Promise<void> {
   await client.query("SELECT pg_advisory_xact_lock(hashtext('silal:lead-dedupe'))");
 }
 
-/** Every customer, plus (unless converting a lead) every open lead. */
+/** Every customer, plus (unless converting a lead) every open lead other than the one edited. */
 export async function loadDuplicateCandidates(
   client: PoolClient,
   userId: string,
-  { includeLeads }: { includeLeads: boolean },
+  { includeLeads, excludeLeadId = null }: { includeLeads: boolean; excludeLeadId?: string | null },
 ): Promise<DuplicateCandidate[]> {
   const customers = await client.query<{
     code: string;
@@ -48,7 +48,8 @@ export async function loadDuplicateCandidates(
     created_by: string;
   }>(
     `SELECT number, name, phone, email, emirate, created_by FROM leads
-      WHERE status IN ('new', 'in_progress')`,
+      WHERE status IN ('new', 'in_progress') AND id IS DISTINCT FROM $1`,
+    [excludeLeadId],
   );
 
   return candidates.concat(

@@ -1,4 +1,3 @@
-import { MessageCircle } from "lucide-react";
 import Link from "next/link";
 
 import { EmptyState } from "@/components/ui/empty-state";
@@ -17,7 +16,7 @@ import { CUSTOMER_TYPE_LABELS } from "@/features/customers/constants";
 import type { Customer } from "@/features/customers/types";
 import { cn } from "@/lib/utils";
 
-/** `manageable` shows Edit / Deactivate controls (Admin only). Otherwise read-only. */
+/** `manageable` shows Edit / Deactivate controls (Admin only). Otherwise names link to profiles. */
 export function CustomersTable({
   customers,
   manageable,
@@ -51,11 +50,7 @@ export function CustomersTable({
                 <span className="sr-only">Actions</span>
               </TableHead>
             </>
-          ) : (
-            <TableHead scope="col">
-              <span className="sr-only">Actions</span>
-            </TableHead>
-          )}
+          ) : null}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -104,25 +99,7 @@ export function CustomersTable({
                   </div>
                 </TableCell>
               </>
-            ) : (
-              <TableCell>
-                <div className="flex justify-end gap-2">
-                  <Link
-                    href={`/user/customers/${customer.id}`}
-                    className={buttonVariants({ variant: "outline", size: "sm" })}
-                  >
-                    View<span className="sr-only"> {customer.name}</span>
-                  </Link>
-                  <Link
-                    href={`/user/customers/${customer.id}/chat`}
-                    className={buttonVariants({ size: "sm" })}
-                  >
-                    <MessageCircle aria-hidden /> Chat
-                    <span className="sr-only"> with {customer.name}</span>
-                  </Link>
-                </div>
-              </TableCell>
-            )}
+            ) : null}
           </TableRow>
         ))}
       </TableBody>

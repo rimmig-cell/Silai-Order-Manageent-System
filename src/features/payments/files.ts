@@ -5,10 +5,17 @@ import type { PaymentMethod } from "@/features/payments/constants";
 import { query } from "@/server/db/client";
 
 /** A receipt file plus who it belongs to (so the route can authorise the download). */
-export type ReceiptFile = { filename: string; bytes: Uint8Array; customerId: string };
+export type ReceiptFile = {
+  filename: string;
+  bytes: Uint8Array;
+  customerId: string;
+  /** The sales user who prepared the quotation behind the paid order. */
+  quotationOwnerId: string;
+};
 
 type ReceiptRow = {
   customer_id: string;
+  quotation_owner_id: string;
   receipt_number: string;
   number: string;
   order_number: string;
@@ -29,12 +36,13 @@ type ReceiptRow = {
 /** Builds the receipt for a VERIFIED payment. Returns null for anything else. */
 export async function loadReceipt(paymentId: string): Promise<ReceiptFile | null> {
   const result = await query<ReceiptRow>(
-    `SELECT p.customer_id, p.receipt_number, p.number, so.number AS order_number, so.id AS order_id,
+    `SELECT p.customer_id, q.created_by AS quotation_owner_id, p.receipt_number, p.number, so.number AS order_number, so.id AS order_id,
             c.name AS customer_name, c.code AS customer_code, p.method, p.reference, p.simulated,
             to_char(p.verified_at AT TIME ZONE 'Asia/Dubai', 'YYYY-MM-DD HH24:MI') AS paid_at,
             u.full_name AS verifier, so.subtotal_fils, so.delivery_charge_fils, so.vat_fils, so.total_fils
        FROM payments p
        JOIN sales_orders so ON so.id = p.sales_order_id
+       JOIN quotations q ON q.id = so.quotation_id
        JOIN customers c ON c.id = p.customer_id
        LEFT JOIN users u ON u.id = p.verified_by
       WHERE p.id = $1 AND p.status = 'verified' AND p.receipt_number IS NOT NULL`,
@@ -79,7 +87,12 @@ export async function loadReceipt(paymentId: string): Promise<ReceiptFile | null
     totalFils: row.total_fils,
   });
 
-  return { filename: `${row.receipt_number}.pdf`, bytes, customerId: row.customer_id };
+  return {
+    filename: `${row.receipt_number}.pdf`,
+    bytes,
+    customerId: row.customer_id,
+    quotationOwnerId: row.quotation_owner_id,
+  };
 }
 
 export type EvidenceDownload = {

@@ -37,8 +37,8 @@ async function CustomerOrder({
       <PageHeader
         title={`Order ${order.number}`}
         action={
-          <Link href="/customer/orders" className={buttonVariants({ variant: "outline" })}>
-            Back to my orders
+          <Link href="/customer" className={buttonVariants({ variant: "outline" })}>
+            Back to chat
           </Link>
         }
       />

@@ -11,7 +11,7 @@ import { ResponseForm } from "@/features/quotations/components/response-form";
 import { getMyCustomerQuotation } from "@/features/quotations/queries";
 import { todayInDubai } from "@/lib/date";
 
-export const metadata: Metadata = { title: "Quotation | Silal Sales-to-Cash" };
+export const metadata: Metadata = { title: "Deal | Silal Sales-to-Cash" };
 
 async function CustomerQuotation({
   params,
@@ -31,10 +31,10 @@ async function CustomerQuotation({
   return (
     <>
       <PageHeader
-        title={`Quotation ${quotation.number}`}
+        title={`Deal ${quotation.number}`}
         action={
           <Link href="/customer" className={buttonVariants({ variant: "outline" })}>
-            Back to my quotations
+            Back to chat
           </Link>
         }
       />

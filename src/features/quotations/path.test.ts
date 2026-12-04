@@ -28,7 +28,7 @@ const path = (overrides: Partial<QuotationProgressInput> = {}, at: Partial<DealT
   buildDealPath(buildQuotationProgress({ ...input, ...overrides }), { ...times, ...at });
 
 describe("buildDealPath", () => {
-  it("is at Quoting while the manager has not decided", () => {
+  it("is at Deal setup while the manager has not decided", () => {
     const steps = path();
     expect(steps.map((step) => step.state)).toEqual([
       "done",

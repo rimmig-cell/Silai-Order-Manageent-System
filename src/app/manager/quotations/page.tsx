@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { ReviewTable } from "@/features/quotations/components/review-table";
 import { listQuotationsForReview } from "@/features/quotations/queries";
 
-export const metadata: Metadata = { title: "Quotations | Silal Sales-to-Cash" };
+export const metadata: Metadata = { title: "Deals | Silal Sales-to-Cash" };
 
 async function ReviewLists({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const query = await searchParams;
@@ -28,7 +28,7 @@ async function ReviewLists({ searchParams }: { searchParams: Promise<SearchParam
           pathname="/manager/quotations"
           searchParams={query}
           param="pending"
-          label="Quotations awaiting review"
+          label="Deals awaiting review"
         />
       </section>
       <section aria-labelledby="decided-heading">
@@ -41,7 +41,7 @@ async function ReviewLists({ searchParams }: { searchParams: Promise<SearchParam
           pathname="/manager/quotations"
           searchParams={query}
           param="decided"
-          label="Decided quotations"
+          label="Decided deals"
         />
       </section>
     </div>
@@ -52,10 +52,10 @@ export default function ManagerQuotationsPage(props: PageProps<"/manager/quotati
   return (
     <>
       <PageHeader
-        title="Quotations for review"
-        description="Quotations submitted by the sales team. Drafts are not shown."
+        title="Deals for review"
+        description="Deals submitted by the sales team. Drafts are not shown."
       />
-      <Suspense fallback={<p className="text-muted-foreground text-sm">Loading quotations…</p>}>
+      <Suspense fallback={<p className="text-muted-foreground text-sm">Loading deals…</p>}>
         <ReviewLists searchParams={props.searchParams} />
       </Suspense>
     </>

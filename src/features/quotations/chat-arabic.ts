@@ -37,9 +37,9 @@ export const DELIVERY_LABELS_AR: Record<DeliveryCode, string> = {
 
 /** Messages the system itself produces in English that can surface inside the chat. */
 const SYSTEM_TEXT: Record<string, string> = {
-  "Quotation not found.": "لم يتم العثور على عرض السعر.",
-  "You have already responded to this quotation.": "لقد سبق أن رددت على عرض السعر هذا.",
-  "This quotation has expired and can no longer be accepted. You can still reject it.":
+  "Deal not found.": "لم يتم العثور على عرض السعر.",
+  "You have already responded to this deal.": "لقد سبق أن رددت على عرض السعر هذا.",
+  "This deal has expired and can no longer be accepted. You can still reject it.":
     "انتهت صلاحية عرض السعر هذا ولم يعد بالإمكان قبوله. لا يزال بإمكانك رفضه.",
   "Please choose accept or reject.": "يرجى اختيار القبول أو الرفض.",
   "Your card was declined (simulated).": "تم رفض بطاقتك (محاكاة).",

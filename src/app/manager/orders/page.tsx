@@ -56,7 +56,7 @@ export default function ManagerOrdersPage(props: PageProps<"/manager/orders">) {
     <>
       <PageHeader
         title="Sales orders"
-        description="Created automatically when a customer accepts a quotation. Check the margin, then approve or reject."
+        description="Created automatically when a customer accepts a deal. Check the margin, then approve or reject."
       />
       <Suspense fallback={<p className="text-muted-foreground text-sm">Loading orders…</p>}>
         <OrderLists searchParams={props.searchParams} />

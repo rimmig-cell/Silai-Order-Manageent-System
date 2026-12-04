@@ -16,12 +16,7 @@ import { formatAED } from "@/lib/money";
 
 export function QuotationsTable({ quotations }: { quotations: QuotationListItem[] }) {
   if (quotations.length === 0) {
-    return (
-      <EmptyState
-        title="No quotations yet"
-        description="Create your first quotation to see it here."
-      />
-    );
+    return <EmptyState title="No deals yet" description="Create your first deal to see it here." />;
   }
 
   return (

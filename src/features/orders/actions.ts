@@ -70,6 +70,5 @@ export async function decideOrderAction(
 
   revalidatePath("/manager/orders");
   revalidatePath(`/manager/orders/${id}`);
-  revalidatePath("/customer/orders");
   redirect(`/manager/orders/${id}`);
 }

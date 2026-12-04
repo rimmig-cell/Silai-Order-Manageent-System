@@ -1,6 +1,7 @@
 "use client";
 
 import { ClipboardList, Phone, Sprout, type LucideIcon } from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
 import { useActionState } from "react";
 
@@ -10,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { CUSTOMER_TYPES, CUSTOMER_TYPE_LABELS, EMIRATES } from "@/features/customers/constants";
-import { createLeadAction } from "@/features/leads/actions";
+import { createLeadAction, updateLeadAction } from "@/features/leads/actions";
 import { LEAD_SOURCES, LEAD_SOURCE_LABELS } from "@/features/leads/constants";
 import { initialActionState } from "@/types/action-state";
 
@@ -52,10 +53,15 @@ function Section({
   );
 }
 
-export function LeadForm() {
-  const [state, formAction, pending] = useActionState(createLeadAction, initialActionState);
+/** Records a new lead, or edits one when `lead` is given. */
+export function LeadForm({ lead }: { lead?: { id: string; values: Record<string, string> } }) {
+  const [state, formAction, pending] = useActionState(
+    lead ? updateLeadAction.bind(null, lead.id) : createLeadAction,
+    initialActionState,
+  );
   const errors = state.status === "error" ? (state.fieldErrors ?? {}) : {};
-  const values = state.status === "error" ? (state.values ?? {}) : {};
+  const values = state.status === "error" ? (state.values ?? {}) : (lead?.values ?? {});
+  const cancelHref = (lead ? `/user/leads/${lead.id}` : "/user/leads") as Route;
 
   /** Shared props for a text input: accessibility, and keep what was typed after an error. */
   const field = (name: string, hint?: string) => ({
@@ -194,11 +200,11 @@ export function LeadForm() {
           Fields marked <span className="text-destructive">*</span> are required.
         </p>
         <div className="flex gap-3">
-          <Link href="/user/leads" className={buttonVariants({ variant: "outline", size: "lg" })}>
+          <Link href={cancelHref} className={buttonVariants({ variant: "outline", size: "lg" })}>
             Cancel
           </Link>
           <Button type="submit" size="lg" disabled={pending}>
-            {pending ? "Checking and saving…" : "Create lead"}
+            {pending ? "Checking and saving…" : lead ? "Save changes" : "Create lead"}
           </Button>
         </div>
       </div>

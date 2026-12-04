@@ -243,7 +243,7 @@ const products = [
 // Fictional sample quotations (issued on the day the seed runs, so they are valid for 5 days).
 const quotations = [
   {
-    number: "QT-2026-0001",
+    number: "DL-2026-0001",
     customer: "CUS-0001",
     delivery: "delivery",
     status: "submitted",
@@ -254,7 +254,7 @@ const quotations = [
     ],
   },
   {
-    number: "QT-2026-0002",
+    number: "DL-2026-0002",
     customer: "CUS-0003",
     delivery: "collection",
     status: "submitted",
@@ -265,7 +265,7 @@ const quotations = [
     ],
   },
   {
-    number: "QT-2026-0003",
+    number: "DL-2026-0003",
     customer: "CUS-0008",
     delivery: "delivery",
     status: "draft",
@@ -273,7 +273,7 @@ const quotations = [
     items: [{ sku: "SD-LET-001", qty: 25 }],
   },
   {
-    number: "QT-2026-0004",
+    number: "DL-2026-0004",
     customer: "CUS-0002",
     delivery: "delivery",
     status: "approved",
@@ -285,7 +285,7 @@ const quotations = [
     ],
   },
   {
-    number: "QT-2026-0005",
+    number: "DL-2026-0005",
     customer: "CUS-0007",
     delivery: "collection",
     status: "rejected",
@@ -296,7 +296,7 @@ const quotations = [
   },
   {
     // Already accepted by the demo customer: shows the "eligible for sales order" state.
-    number: "QT-2026-0006",
+    number: "DL-2026-0006",
     customer: "CUS-0002",
     delivery: "collection",
     status: "approved",
@@ -311,7 +311,7 @@ const quotations = [
   },
   {
     // Belongs to a different customer: proves customers only see their own quotations.
-    number: "QT-2026-0007",
+    number: "DL-2026-0007",
     customer: "CUS-0001",
     delivery: "delivery",
     status: "approved",

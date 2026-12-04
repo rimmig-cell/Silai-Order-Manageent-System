@@ -32,7 +32,7 @@ export default function AdminDeliveryPage() {
     <>
       <PageHeader
         title="Delivery options"
-        description="Flat charge added to a quotation for each delivery method."
+        description="Flat charge added to a deal for each delivery method."
       />
       <Suspense fallback={<p className="text-muted-foreground text-sm">Loading…</p>}>
         <DeliveryMethods />

@@ -1,7 +1,8 @@
-import { FileText, Sprout } from "lucide-react";
+import { Download, FileText, Sprout } from "lucide-react";
 import Link from "next/link";
 
-import { Avatar } from "@/features/customers/components/profile/profile-header";
+import { buttonVariants } from "@/components/ui/button";
+import { Pill } from "@/components/ui/pill";
 import type { customerSummary, productMix, spendByQuarter } from "@/features/customers/insights";
 import type { Customer } from "@/features/customers/types";
 import { formatDate } from "@/lib/date";
@@ -75,15 +76,19 @@ export function KpiCards({ summary }: { summary: ReturnType<typeof customerSumma
   ];
 
   return (
-    <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
-      {cards.map((card) => (
-        <div key={card.label} className="bg-card shadow-soft rounded-2xl border p-4">
-          <dt className="text-muted-foreground text-sm">{card.label}</dt>
-          <dd className="mt-1 text-xl font-semibold tracking-tight">{card.value}</dd>
-          <dd className="text-primary mt-1 text-sm">{card.hint}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className="@container">
+      <dl className="grid grid-cols-2 gap-2 @md:grid-cols-3 @2xl:grid-cols-6">
+        {cards.map((card) => (
+          <div key={card.label} className="bg-card shadow-soft min-w-0 rounded-xl border p-3">
+            <dt className="text-muted-foreground truncate text-xs" title={card.label}>
+              {card.label}
+            </dt>
+            <dd className="mt-1 text-sm font-semibold tracking-tight @4xl:text-lg">{card.value}</dd>
+            <dd className="text-primary mt-0.5 text-xs">{card.hint}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
 
@@ -146,24 +151,6 @@ export function ProductMix({ rows }: { rows: ReturnType<typeof productMix> }) {
   );
 }
 
-export function Contacts({ customer }: { customer: Customer }) {
-  const name = customer.contactPerson ?? customer.name;
-  return (
-    <Panel id="contacts" title="Contacts">
-      <div className="flex gap-3">
-        <Avatar name={name} />
-        <div className="min-w-0 leading-snug">
-          <p className="font-semibold">{name}</p>
-          <p className="text-muted-foreground text-sm [overflow-wrap:anywhere]">
-            {customer.phone}
-            {customer.email ? ` · ${customer.email}` : ""}
-          </p>
-        </div>
-      </div>
-    </Panel>
-  );
-}
-
 export function Farms({ customer }: { customer: Customer }) {
   const details = [
     customer.location,
@@ -193,29 +180,52 @@ export function Farms({ customer }: { customer: Customer }) {
   );
 }
 
-export function Documents({ items }: { items: { id: string; number: string; date: string }[] }) {
+export function Documents({
+  items,
+}: {
+  items: {
+    id: string;
+    number: string;
+    date: string;
+    /** Set once the quotation's payment has been verified. */
+    receipt: { paymentId: string; number: string } | null;
+  }[];
+}) {
   return (
     <Panel id="documents" title="Documents">
       {items.length === 0 ? (
-        <p className="text-muted-foreground text-sm">No quotations yet.</p>
+        <p className="text-muted-foreground text-sm">No deals yet.</p>
       ) : (
         <ul className="divide-y">
           {items.map((item) => (
-            <li key={item.id} className="flex items-center gap-3 py-3">
+            <li key={item.id} className="flex flex-wrap items-center gap-3 py-3">
               <FileText className="text-primary size-5" aria-hidden />
               <Link
                 href={`/user/quotations/${item.id}`}
                 className="text-primary font-medium underline-offset-4 hover:underline"
               >
-                Quotation {item.number}
+                Deal {item.number}
               </Link>
-              <span className="text-muted-foreground ml-auto text-sm">{formatDate(item.date)}</span>
+              <span className="ml-auto flex flex-wrap items-center gap-3">
+                {item.receipt ? (
+                  <>
+                    <Pill tone="green">Paid</Pill>
+                    <a
+                      href={`/api/payments/${item.receipt.paymentId}/receipt`}
+                      className={buttonVariants({ variant: "outline", size: "sm" })}
+                    >
+                      <Download aria-hidden /> Receipt {item.receipt.number}
+                    </a>
+                  </>
+                ) : null}
+                <span className="text-muted-foreground text-sm">{formatDate(item.date)}</span>
+              </span>
             </li>
           ))}
         </ul>
       )}
       <p className="text-muted-foreground mt-3 text-xs">
-        Payment receipts are available to the customer, Manager and Admin.
+        A receipt appears beside a deal once its payment is verified.
       </p>
     </Panel>
   );

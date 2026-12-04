@@ -2,6 +2,9 @@
 // Times are "YYYY-MM-DD HH:MM" strings in UAE time.
 
 import type { QuotationProgress, StageState } from "@/features/quotations/stages";
+import { shortTime } from "@/lib/date";
+
+export { shortTime };
 
 export type DealTimes = {
   /** Set when this is the first quotation for a customer who started as a lead. */
@@ -21,15 +24,6 @@ export type PathStep = {
   detail: string;
 };
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-/** "2026-12-03 09:12" -> "03 Dec 09:12". */
-export function shortTime(value: string): string {
-  const [date = "", time = ""] = value.split(" ");
-  const [, month = "", day = ""] = date.split("-");
-  return `${day} ${MONTHS[Number(month) - 1] ?? ""} ${time}`.trim();
-}
-
 /** Elapsed time such as "45 m", "26 h 58 m" or "4 d 3 h". */
 export function duration(from: string, to: string): string {
   const parse = (value: string) => Date.parse(`${value.replace(" ", "T")}:00Z`);
@@ -42,14 +36,14 @@ export function duration(from: string, to: string): string {
 
 export function buildDealPath(progress: QuotationProgress, times: DealTimes): PathStep[] {
   const won = progress.outcome === "completed";
-  // Preparation and approval are "Quoting"; sales order and payment are "Order and payment".
+  // Preparation and approval are "Deal setup"; sales order and payment are "Order and payment".
   const here = progress.position <= 2 ? 2 : progress.position === 3 ? 3 : won ? 5 : 4;
   const current = progress.stages[progress.position - 1];
 
   const steps: { key: PathStep["key"]; title: string; reachedAt: string | null }[] = [
     { key: "new", title: "New", reachedAt: times.leadCreatedAt },
     { key: "qualified", title: "Qualified", reachedAt: times.leadQualifiedAt },
-    { key: "quoting", title: "Quoting", reachedAt: times.createdAt },
+    { key: "quoting", title: "Deal setup", reachedAt: times.createdAt },
     { key: "review", title: "Customer review", reachedAt: times.approvedAt },
     { key: "order", title: "Order and payment", reachedAt: times.respondedAt },
     { key: "won", title: "Won", reachedAt: times.paidAt },

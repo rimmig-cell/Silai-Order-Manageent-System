@@ -140,7 +140,7 @@ export async function createSalesOrderFromQuotation(
     order.id,
     "created",
     actor,
-    `Sales order created from accepted quotation ${q.number}`,
+    `Sales order created from accepted deal ${q.number}`,
   );
   await client.query(
     "UPDATE sales_orders SET status = 'pending_approval', updated_at = now() WHERE id = $1",

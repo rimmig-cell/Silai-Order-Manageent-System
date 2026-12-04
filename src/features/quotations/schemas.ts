@@ -25,7 +25,7 @@ export const quotationSchema = z.object({
   items: z
     .array(lineSchema)
     .min(1, "Add at least one product.")
-    .max(MAX_LINES, `A quotation can have at most ${MAX_LINES} lines.`)
+    .max(MAX_LINES, `A deal can have at most ${MAX_LINES} lines.`)
     .refine(
       (items) => new Set(items.map((item) => item.productId)).size === items.length,
       "Each product can only be added once.",

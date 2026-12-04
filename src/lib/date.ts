@@ -21,6 +21,28 @@ export function formatDateTime(value: string): string {
   return time ? `${formatDate(date)}, ${time}` : formatDate(date);
 }
 
+const SHORT_MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+/** "2026-12-03 09:12" -> "03 Dec 09:12". */
+export function shortTime(value: string): string {
+  const [date = "", time = ""] = value.split(" ");
+  const [, month = "", day = ""] = date.split("-");
+  return `${day} ${SHORT_MONTHS[Number(month) - 1] ?? ""} ${time}`.trim();
+}
+
 /** "2026-12-05" -> "5 Dec 2026". */
 export function formatDate(isoDate: string): string {
   return new Intl.DateTimeFormat("en-GB", {

@@ -49,5 +49,10 @@ export function isLeadSource(value: string): value is LeadSource {
   return (LEAD_SOURCES as readonly string[]).includes(value);
 }
 
+/** Details can be corrected until the lead has been decided. */
+export function isEditableLead(status: LeadStatus): boolean {
+  return status === "new" || status === "in_progress";
+}
+
 export const MAX_STAGE_NOTE = 500;
 export const MIN_DISQUALIFY_REASON = 5;

@@ -142,7 +142,7 @@ afterEach(() => {
 });
 
 describe("CustomerChat conversation", () => {
-  it("greets the customer, shows the quotation card and asks for approval", async () => {
+  it("greets the customer, shows the deal card and asks for approval", async () => {
     renderChat([quotation()]);
     await pass();
 
@@ -256,7 +256,7 @@ describe("CustomerChat conversation", () => {
   it("shows the server's message and lets the customer try again when saving fails", async () => {
     respond.mockResolvedValue({
       ok: false,
-      message: "Something went wrong saving the quotation. Please try again.",
+      message: "Something went wrong saving the deal. Please try again.",
     });
     renderChat([quotation()]);
     await pass();
@@ -268,7 +268,7 @@ describe("CustomerChat conversation", () => {
     expect(screen.getByRole("button", ACCEPT)).toBeEnabled();
   });
 
-  it("disables Accept for an expired quotation but still allows Reject", async () => {
+  it("disables Accept for an expired deal but still allows Reject", async () => {
     renderChat([quotation({ expired: true })]);
     await pass();
 
@@ -293,7 +293,7 @@ describe("CustomerChat conversation", () => {
   });
 });
 
-describe("CustomerChat handles several quotations one at a time", () => {
+describe("CustomerChat handles several deals one at a time", () => {
   const first = quotation({ id: "a", number: "QT-2026-0004" });
   const second = quotation({ id: "b", number: "QT-2026-0008" });
 
@@ -307,7 +307,7 @@ describe("CustomerChat handles several quotations one at a time", () => {
     expect(screen.queryByText(/QT-2026-0008/)).not.toBeInTheDocument();
   });
 
-  it("moves to the next quotation only after the customer answers", async () => {
+  it("moves to the next deal only after the customer answers", async () => {
     respond.mockResolvedValue({
       ok: true,
       response: "accepted",
@@ -331,7 +331,7 @@ describe("CustomerChat handles several quotations one at a time", () => {
 });
 
 describe("CustomerChat live updates", () => {
-  it("shows a newly approved quotation straight away when the customer is idle", async () => {
+  it("shows a newly approved deal straight away when the customer is idle", async () => {
     renderChat([answered()]);
     await pass();
     expect(screen.queryByRole("button", ACCEPT)).not.toBeInTheDocument();
@@ -345,7 +345,7 @@ describe("CustomerChat live updates", () => {
     expect(respond).not.toHaveBeenCalled();
   });
 
-  it("queues a new quotation behind the one the customer is deciding on", async () => {
+  it("queues a new deal behind the one the customer is deciding on", async () => {
     renderChat([quotation({ id: "a", number: "QT-2026-0004" })]);
     await pass();
 
@@ -361,7 +361,7 @@ describe("CustomerChat live updates", () => {
     expect(screen.getAllByRole("button", ACCEPT)).toHaveLength(1);
   });
 
-  it("closes the question if the quotation was answered in another window", async () => {
+  it("closes the question if the deal was answered in another window", async () => {
     renderChat([quotation({ id: "a" }), quotation({ id: "b", number: "QT-2026-0008" })]);
     await pass();
 
@@ -376,7 +376,7 @@ describe("CustomerChat live updates", () => {
     expect(respond).not.toHaveBeenCalled();
   });
 
-  it("disables Accept when the open quotation expires while the customer is reading", async () => {
+  it("disables Accept when the open deal expires while the customer is reading", async () => {
     renderChat([quotation()]);
     await pass();
     expect(screen.getByRole("button", ACCEPT)).toBeEnabled();

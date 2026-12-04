@@ -29,7 +29,7 @@ async function AdminStats() {
         tone="lime"
       />
       <StatCard
-        label="Quotations"
+        label="Deals"
         value={String(stats.quotations)}
         hint="Submitted or decided"
         icon={ClipboardCheck}
@@ -50,7 +50,7 @@ export default function AdminPage() {
   return (
     <PortalOverview
       role="admin"
-      summary="Keep the catalogue, pricing and customers accurate so every quotation starts right."
+      summary="Keep the catalogue, pricing and customers accurate so every deal starts right."
     >
       <Suspense fallback={<div className="bg-muted h-32 animate-pulse rounded-2xl" />}>
         <AdminStats />

@@ -1,3 +1,4 @@
+import { Pencil } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -9,7 +10,7 @@ import { CUSTOMER_TYPE_LABELS } from "@/features/customers/constants";
 import { LeadPath } from "@/features/leads/components/lead-path";
 import { LeadStageActions } from "@/features/leads/components/lead-stage-actions";
 import { LeadStatusPill } from "@/features/leads/components/lead-status-pill";
-import { LEAD_SOURCE_LABELS, LEAD_STATUS_LABELS } from "@/features/leads/constants";
+import { LEAD_SOURCE_LABELS, LEAD_STATUS_LABELS, isEditableLead } from "@/features/leads/constants";
 import { getMyLead } from "@/features/leads/queries";
 import type { LeadDetail } from "@/features/leads/types";
 import { formatDateTime } from "@/lib/date";
@@ -34,9 +35,16 @@ function Information({ lead }: { lead: LeadDetail }) {
 
   return (
     <section aria-labelledby="information-heading">
-      <h2 id="information-heading" className="mb-3 text-lg font-semibold">
-        Lead information
-      </h2>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h2 id="information-heading" className="text-lg font-semibold">
+          Lead information
+        </h2>
+        {isEditableLead(lead.status) ? (
+          <Link href={`/user/leads/${lead.id}/edit`} className={buttonVariants()}>
+            <Pencil aria-hidden /> Edit details
+          </Link>
+        ) : null}
+      </div>
       <dl className="bg-card shadow-soft grid gap-x-8 gap-y-5 rounded-2xl border p-6 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map(([label, value]) => (
           <div key={label} className="min-w-0">
@@ -58,7 +66,7 @@ function Outcome({ lead }: { lead: LeadDetail }) {
         <div>
           <h2 className="text-lg font-semibold">Qualified: now customer {lead.customer.code}</h2>
           <p className="text-muted-foreground text-sm">
-            You can prepare quotations and chat with this customer.
+            You can prepare deals and chat with this customer.
           </p>
         </div>
         <Link
@@ -85,15 +93,17 @@ function History({ lead }: { lead: LeadDetail }) {
   return (
     <section aria-labelledby="lead-history-heading">
       <h2 id="lead-history-heading" className="mb-3 text-lg font-semibold">
-        Stage history
+        History
       </h2>
       <ol className="bg-card shadow-soft divide-y rounded-2xl border">
         {lead.events.map((event) => (
           <li key={event.id} className="px-6 py-4 text-sm">
             <p className="font-medium">
-              {event.from
-                ? `${LEAD_STATUS_LABELS[event.from]} → ${LEAD_STATUS_LABELS[event.to]}`
-                : "Lead created"}
+              {!event.from
+                ? "Lead created"
+                : event.from === event.to
+                  ? "Details updated"
+                  : `${LEAD_STATUS_LABELS[event.from]} → ${LEAD_STATUS_LABELS[event.to]}`}
             </p>
             <p className="text-muted-foreground text-xs">
               {event.actorName} · {formatDateTime(event.at)}
@@ -116,10 +126,22 @@ async function Lead({ params }: { params: Promise<{ leadId: string }> }) {
       <PageHeader
         title={lead.name}
         description={`${lead.number} · ${lead.emirate}`}
-        action={<LeadStatusPill status={lead.status} />}
+        action={
+          <div className="flex flex-wrap items-center gap-3">
+            <LeadStatusPill status={lead.status} />
+            {isEditableLead(lead.status) ? (
+              <Link
+                href={`/user/leads/${lead.id}/edit`}
+                className={buttonVariants({ variant: "outline" })}
+              >
+                <Pencil aria-hidden /> Edit
+              </Link>
+            ) : null}
+          </div>
+        }
       />
       <div className="grid gap-8">
-        <LeadPath status={lead.status} />
+        <LeadPath status={lead.status} events={lead.events} />
         <Outcome lead={lead} />
         <LeadStageActions leadId={lead.id} status={lead.status} />
         <Information lead={lead} />

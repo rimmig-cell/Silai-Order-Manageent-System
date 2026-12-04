@@ -39,7 +39,7 @@ export const PORTAL_THEME: Record<
   user: {
     icon: ClipboardList,
     tagline: "Win the order",
-    description: "Prepare accurate quotations for farmers in minutes.",
+    description: "Prepare accurate deals for farmers in minutes.",
     points: [
       "Browse products and customers",
       "Quote with delivery, 5% VAT and 5-day validity",
@@ -52,9 +52,9 @@ export const PORTAL_THEME: Record<
   manager: {
     icon: Users,
     tagline: "Make the call",
-    description: "Review quotations and sales orders, and verify customer payments.",
+    description: "Review deals and sales orders, and verify customer payments.",
     points: [
-      "Approve or reject quotations and sales orders",
+      "Approve or reject deals and sales orders",
       "Check margin before you approve",
       "Verify payments and issue receipts",
     ],
@@ -65,9 +65,9 @@ export const PORTAL_THEME: Record<
   customer: {
     icon: Handshake,
     tagline: "Confirm your order",
-    description: "Review your approved quotations and respond in one click.",
+    description: "Review your approved deals and respond in one click.",
     points: [
-      "See your approved quotations in full",
+      "See your approved deals in full",
       "Accept or reject with one click",
       "Your response is recorded securely",
     ],

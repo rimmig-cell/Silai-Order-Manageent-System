@@ -13,6 +13,7 @@ export type NavIcon =
   | "payments"
   | "chat"
   | "leads"
+  | "reports"
   | "list";
 
 export type NavItem = { href: Route; label: string; icon: NavIcon };
@@ -27,20 +28,17 @@ export const PORTAL_NAV: Record<Role, NavItem[]> = {
   ],
   user: [
     { href: "/user", label: "Overview", icon: "dashboard" },
-    { href: "/user/products", label: "Products", icon: "products" },
     { href: "/user/leads", label: "Leads", icon: "leads" },
     { href: "/user/customers", label: "Customers", icon: "customers" },
-    { href: "/user/quotations", label: "Quotations", icon: "quotations" },
+    { href: "/user/products", label: "Products", icon: "products" },
+    { href: "/user/quotations", label: "Deals", icon: "quotations" },
+    { href: "/user/reports", label: "Reports & dashboard", icon: "reports" },
   ],
   manager: [
     { href: "/manager", label: "Overview", icon: "dashboard" },
-    { href: "/manager/quotations", label: "Quotations", icon: "quotations" },
+    { href: "/manager/quotations", label: "Deals", icon: "quotations" },
     { href: "/manager/orders", label: "Sales orders", icon: "orders" },
     { href: "/manager/payments", label: "Payments", icon: "payments" },
   ],
-  customer: [
-    { href: "/customer", label: "Chat", icon: "chat" },
-    { href: "/customer/quotations", label: "All quotations", icon: "list" },
-    { href: "/customer/orders", label: "Orders", icon: "orders" },
-  ],
+  customer: [{ href: "/customer", label: "Chat", icon: "chat" }],
 };

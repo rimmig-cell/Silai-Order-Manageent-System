@@ -60,9 +60,9 @@ export function dealStage(deal: Deal, today: string): DealStage {
   }
   if (deal.status === "rejected") return closed("lost", "Lost · rejected", "red", deal.decidedDate);
   if (deal.validUntil < today) return closed("expired", "Expired", "orange", deal.validUntil);
-  if (deal.status === "draft") return closed("open", "Quoting · draft", "slate", null);
+  if (deal.status === "draft") return closed("open", "Deal setup · draft", "slate", null);
   if (deal.status === "submitted") {
-    return closed("open", "Quoting · pending approval", "gold", null);
+    return closed("open", "Deal setup · pending approval", "gold", null);
   }
   return closed("open", "Awaiting customer", "lime", null);
 }
@@ -141,6 +141,21 @@ export function productMix(values: ProductValue[], limit = 5) {
   return rows.map((row) => ({ ...row, percent: Math.round((row.netFils * 1000) / sum) / 10 }));
 }
 
+const STAGE_KINDS = [
+  ["open", "Open"],
+  ["won", "Won"],
+  ["lost", "Lost"],
+  ["expired", "Expired"],
+] as const;
+
+/** How many deals, and how much value, are open, won, lost or expired. */
+export function dealsByStage(deals: Deal[], today: string) {
+  return STAGE_KINDS.map(([kind, label]) => {
+    const matching = deals.filter((deal) => dealStage(deal, today).kind === kind);
+    return { kind, label, count: matching.length, fils: total(matching) };
+  });
+}
+
 export type ActivityEntry = { key: string; date: string; title: string };
 
 /** Everything that happened, newest first (within a day, later steps come first). */
@@ -151,7 +166,7 @@ export function customerActivity(deals: Deal[], orders: CustomerOrder[]): Activi
   };
 
   for (const deal of deals) {
-    add(`${deal.id}-created`, 0, deal.createdDate, `Quotation ${deal.number} prepared`);
+    add(`${deal.id}-created`, 0, deal.createdDate, `Deal ${deal.number} prepared`);
     add(`${deal.id}-submitted`, 1, deal.submittedDate, `${deal.number} submitted for approval`);
     add(
       `${deal.id}-decided`,

@@ -337,20 +337,6 @@ async function requireCustomerId() {
   return { user, customerId: user.customerId };
 }
 
-/** Customer: one page of their quotations that a manager has approved. Never anyone else's. */
-export async function listMyCustomerQuotations(page: number): Promise<Paged<QuotationListItem>> {
-  const { customerId } = await requireCustomerId();
-  await connection();
-  const { rows, info } = await queryPage<ListRow>(
-    `SELECT ${LIST_SELECT} ${LIST_FROM}
-      WHERE q.customer_id = $1 AND q.status = 'approved'
-      ORDER BY (q.customer_response IS NULL) DESC, q.decided_at DESC, q.number DESC`,
-    [customerId],
-    page,
-  );
-  return { items: rows.map(toListItem), info };
-}
-
 /** Customer: one approved quotation belonging to this customer (null otherwise). */
 export async function getMyCustomerQuotation(id: string): Promise<QuotationDetail | null> {
   const { customerId } = await requireCustomerId();
@@ -427,15 +413,21 @@ export async function loadCustomerChat(user: SessionUser): Promise<{
     status: string;
     payment_status: string | null;
     payment_note: string | null;
+    changed_at: string | null;
     receipt_payment_id: string | null;
     receipt_number: string | null;
   }>(
     `SELECT so.id, so.number, so.total_fils, so.status,
             lp.status AS payment_status, coalesce(lp.failure_reason, lp.review_comment) AS payment_note,
-            vp.id AS receipt_payment_id, vp.receipt_number
+            vp.id AS receipt_payment_id, vp.receipt_number,
+            to_char(coalesce(lp.changed_at, so.decided_at, so.created_at) AT TIME ZONE 'Asia/Dubai',
+                    'YYYY-MM-DD HH24:MI') AS changed_at
        FROM sales_orders so
        LEFT JOIN LATERAL (
-         SELECT status, failure_reason, review_comment FROM payments
+         SELECT status, failure_reason, review_comment,
+                coalesce(verified_at, CASE WHEN status = 'pending_verification'
+                                           THEN submitted_at ELSE updated_at END) AS changed_at
+           FROM payments
           WHERE sales_order_id = so.id ORDER BY submitted_at DESC LIMIT 1
        ) lp ON true
        LEFT JOIN LATERAL (
@@ -456,6 +448,7 @@ export async function loadCustomerChat(user: SessionUser): Promise<{
             status: row.status,
             paymentStatus: isChatPaymentStatus(row.payment_status) ? row.payment_status : null,
             paymentNote: row.payment_note,
+            ...(row.changed_at ? { at: row.changed_at } : {}),
             receiptPaymentId: row.receipt_payment_id,
             receiptNumber: row.receipt_number,
           },

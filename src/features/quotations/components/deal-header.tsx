@@ -41,19 +41,19 @@ export function DealHeader({
   const place = [context.farmName, context.location].filter(Boolean).join(" · ");
 
   return (
-    <header className="bg-card shadow-soft rounded-2xl border p-5 sm:p-6">
+    <header className="bg-card shadow-soft rounded-2xl border p-4">
       <div className="flex flex-wrap items-center gap-4">
         <span
           aria-hidden
-          className="bg-primary flex size-16 shrink-0 items-center justify-center rounded-2xl text-xl font-semibold text-white"
+          className="bg-primary flex size-12 shrink-0 items-center justify-center rounded-xl text-base font-semibold text-white"
         >
           {initials(quotation.customerName)}
         </span>
         <div className="min-w-0 flex-1">
-          <h1 className="text-navy text-xl font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-2xl">
+          <h1 className="text-navy text-lg font-semibold tracking-tight [overflow-wrap:anywhere]">
             {dealTitle(quotation)}
           </h1>
-          <ul aria-label="Quotation facts" className="mt-2 flex flex-wrap items-center gap-2">
+          <ul aria-label="Deal facts" className="mt-1 flex flex-wrap items-center gap-2">
             <li className={`${chip} font-mono`}>{quotation.number}</li>
             <li>
               <Pill tone={outcome.tone}>{outcome.label}</Pill>
@@ -73,10 +73,10 @@ export function DealHeader({
         </div>
       </div>
 
-      <dl className="mt-5 flex flex-wrap items-start gap-x-10 gap-y-4">
+      <dl className="mt-3 flex flex-wrap items-start justify-between gap-x-8 gap-y-3 border-t pt-3">
         <div>
           <dt className="text-muted-foreground text-sm">Deal value (AED, incl. VAT)</dt>
-          <dd className="text-3xl font-semibold tracking-tight">
+          <dd className="text-xl font-semibold tracking-tight">
             {formatAED(quotation.totalFils).replace(/^AED\s*/, "")}
           </dd>
         </div>
@@ -94,14 +94,14 @@ export function DealHeader({
         <div>
           <dt className="text-muted-foreground text-sm">Owner</dt>
           <dd className="flex items-center gap-2 font-semibold">
-            <Avatar name={quotation.createdByName} className="size-9 text-xs" />
+            <Avatar name={quotation.createdByName} className="size-7 text-[10px]" />
             {quotation.createdByName}
           </dd>
         </div>
         {times.paidAt ? (
           <div>
             <dt className="text-muted-foreground text-sm">
-              {times.leadCreatedAt ? "Enquiry to cash" : "Quotation to cash"}
+              {times.leadCreatedAt ? "Enquiry to cash" : "Deal to cash"}
             </dt>
             <dd className="font-semibold">{duration(started, times.paidAt)}</dd>
           </div>

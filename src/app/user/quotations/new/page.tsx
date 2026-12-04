@@ -7,7 +7,7 @@ import { listDeliveryMethods } from "@/features/delivery/queries";
 import { listActiveProductsForSales } from "@/features/products/queries";
 import { QuotationForm } from "@/features/quotations/components/quotation-form";
 
-export const metadata: Metadata = { title: "New quotation | Silal Sales-to-Cash" };
+export const metadata: Metadata = { title: "New deal | Silal Sales-to-Cash" };
 
 async function NewQuotation({
   searchParams,
@@ -37,7 +37,7 @@ export default function NewQuotationPage(props: PageProps<"/user/quotations/new"
   return (
     <>
       <PageHeader
-        title="New quotation"
+        title="New deal"
         description="Choose a customer, delivery method and products. Prices and VAT are calculated for you."
       />
       <Suspense fallback={<p className="text-muted-foreground text-sm">Loading…</p>}>

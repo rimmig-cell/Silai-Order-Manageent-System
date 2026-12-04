@@ -2,15 +2,15 @@ import "server-only";
 
 import { connection } from "next/server";
 
-import { loadMessages } from "@/features/messages/load";
 import { customerIdSchema } from "@/features/messages/schemas";
 import type { ChatMessage } from "@/features/messages/types";
+import { loadStaffThread } from "@/features/quotations/staff-thread";
 import { requireRole } from "@/server/auth/session";
 
-/** User: the whole thread with one customer (empty for malformed ids). */
+/** User: the thread with one customer, including what the assistant sent (empty for bad ids). */
 export async function getThreadForUser(customerId: string): Promise<ChatMessage[]> {
-  await requireRole("user");
+  const user = await requireRole("user");
   await connection();
   if (!customerIdSchema.safeParse(customerId).success) return [];
-  return loadMessages(customerId);
+  return loadStaffThread(user.id, customerId);
 }

@@ -5,14 +5,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import {
-  Contacts,
-  Documents,
-  Farms,
-  KpiCards,
-  ProductMix,
-  SpendChart,
-} from "@/features/customers/components/profile/panels";
+import { ChatSidebar } from "@/features/customers/components/profile/chat-sidebar";
+import { ReportsLink } from "@/features/customers/components/profile/reports-link";
+import { ContactsPanel } from "@/features/customers/components/profile/contacts-panel";
+import { listCustomerContacts } from "@/features/customers/contact-queries";
+import { Documents, Farms, KpiCards } from "@/features/customers/components/profile/panels";
 import {
   PROFILE_TABS,
   ProfileHeader,
@@ -23,13 +20,8 @@ import {
   DealsPanel,
   OrdersPanel,
 } from "@/features/customers/components/profile/tables";
-import {
-  customerActivity,
-  customerSummary,
-  productMix,
-  spendByQuarter,
-} from "@/features/customers/insights";
-import { getCustomerRecord } from "@/features/customers/insights-queries";
+import { customerActivity, customerSummary } from "@/features/customers/insights";
+import { getCustomerRecord, listMyReceipts } from "@/features/customers/insights-queries";
 import { getActiveCustomerForUser } from "@/features/customers/queries";
 import { StaffChat } from "@/features/messages/components/staff-chat";
 import { getThreadForUser } from "@/features/messages/queries";
@@ -48,9 +40,11 @@ async function CustomerProfile({ params, searchParams }: Props) {
   if (!customer) notFound();
 
   const tab = PROFILE_TABS.find((candidate) => candidate.id === requested)?.id ?? "overview";
-  const [record, messages] = await Promise.all([
+  const [record, messages, contacts, receipts] = await Promise.all([
     getCustomerRecord(customer.id),
     getThreadForUser(customer.id),
+    listCustomerContacts(customer.id),
+    listMyReceipts(customer.id),
   ]);
   const { deals, orders } = record;
   const today = todayInDubai();
@@ -63,15 +57,14 @@ async function CustomerProfile({ params, searchParams }: Props) {
   return (
     <div className="grid gap-4">
       <ProfileTabs customerId={customer.id} active={tab} />
-      <ProfileHeader customer={customer} since={record.since} />
+      <ProfileHeader customer={customer} since={record.since} compact={tab === "conversations"} />
 
       {tab === "overview" ? (
         <>
           <KpiCards summary={customerSummary(deals, orders, today)} />
-          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-            <div className="grid min-w-0 gap-4">
-              <SpendChart quarters={spendByQuarter(orders, today)} />
-              <ProductMix rows={productMix(record.productValues)} />
+          {/* Chat sits beside the deals; when stacked it comes before contacts and farm. */}
+          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] xl:grid-rows-[auto_1fr]">
+            <div className="min-w-0">
               <DealsPanel
                 customerId={customer.id}
                 deals={dealPage.items}
@@ -79,9 +72,7 @@ async function CustomerProfile({ params, searchParams }: Props) {
                 footer={dealFooter}
               />
             </div>
-            <div className="grid min-w-0 gap-4">
-              <Contacts customer={customer} />
-              <Farms customer={customer} />
+            <div className="min-w-0 xl:col-start-2 xl:row-span-2 xl:row-start-1">
               <StaffChat
                 key={customer.id}
                 variant="panel"
@@ -91,6 +82,13 @@ async function CustomerProfile({ params, searchParams }: Props) {
                 myName={user.fullName}
                 initialMessages={messages}
               />
+            </div>
+            <div className="grid min-w-0 content-start gap-4">
+              <div className="grid items-start gap-4 lg:grid-cols-2">
+                <ContactsPanel customer={customer} contacts={contacts} />
+                <Farms customer={customer} />
+              </div>
+              <ReportsLink customerId={customer.id} />
             </div>
           </div>
         </>
@@ -110,15 +108,23 @@ async function CustomerProfile({ params, searchParams }: Props) {
         />
       ) : null}
       {tab === "conversations" ? (
-        <StaffChat
-          key={customer.id}
-          variant="panel"
-          customerId={customer.id}
-          customerName={customer.name}
-          customerCode={customer.code}
-          myName={user.fullName}
-          initialMessages={messages}
-        />
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+          <StaffChat
+            key={customer.id}
+            variant="tab"
+            customerId={customer.id}
+            customerName={customer.name}
+            customerCode={customer.code}
+            myName={user.fullName}
+            initialMessages={messages}
+          />
+          <ChatSidebar
+            customer={customer}
+            summary={customerSummary(deals, orders, today)}
+            deals={deals}
+            today={today}
+          />
+        </div>
       ) : null}
       {tab === "documents" ? (
         <Documents
@@ -126,6 +132,7 @@ async function CustomerProfile({ params, searchParams }: Props) {
             id: deal.id,
             number: deal.number,
             date: deal.createdDate,
+            receipt: receipts.get(deal.id) ?? null,
           }))}
         />
       ) : null}

@@ -61,11 +61,16 @@ function typingDelay(item: ChatItem): number {
   return 0;
 }
 
-function Time({ value, ticks }: { value: string; ticks?: boolean }) {
+function Time({ value, ticks }: { value: string; ticks?: "read" | "delivered" }) {
   return (
     <span className="text-muted-foreground mt-1 flex items-center justify-end gap-1 text-[10px]">
       {value}
-      {ticks ? <CheckCheck className="text-wa-tick size-3.5" aria-label="مقروءة" /> : null}
+      {ticks ? (
+        <CheckCheck
+          className={cn("size-3.5", ticks === "read" ? "text-wa-tick" : "text-muted-foreground")}
+          aria-label={ticks === "read" ? "مقروءة" : "تم التسليم"}
+        />
+      ) : null}
     </span>
   );
 }
@@ -255,6 +260,15 @@ export function CustomerChat({
   // Merge what the server now says (new approvals, answers elsewhere, expiry) into the chat.
   /** Adds thread messages that are not on screen yet (from polling or from our own send). */
   function mergeMessages(messages: ChatMessage[]) {
+    // Ticks turn blue once the sales team has seen a message that is already on screen.
+    const seen = new Set(messages.filter((m) => m.read).map((m) => `msg-${m.id}`));
+    setItems((current) =>
+      current.some((item) => item.kind === "me" && item.read === false && seen.has(item.id))
+        ? current.map((item) =>
+            item.kind === "me" && seen.has(item.id) ? { ...item, read: true } : item,
+          )
+        : current,
+    );
     const fresh = messages.filter((message) => !messagesSeenRef.current.has(message.id));
     if (fresh.length === 0) return;
     for (const message of fresh) messagesSeenRef.current.add(message.id);
@@ -489,7 +503,7 @@ export function CustomerChat({
         role="log"
         aria-live="polite"
         aria-label="سجل المحادثة"
-        className="bg-wa-wall flex-1 space-y-2.5 overflow-y-auto [background-image:radial-gradient(var(--color-wa-dot)_1px,transparent_1px)] [background-size:18px_18px] px-3 py-4 sm:px-5"
+        className="bg-wa-wall relative flex-1 space-y-2.5 overflow-y-auto [background-image:radial-gradient(var(--color-wa-dot)_1px,transparent_1px)] [background-size:18px_18px] px-3 py-4 sm:px-5"
       >
         {items.slice(0, revealed).map((item) => {
           switch (item.kind) {
@@ -586,7 +600,7 @@ export function CustomerChat({
                 <div key={item.id} className="flex justify-end">
                   <div className="bg-wa-out max-w-[80%] rounded-2xl rounded-se-sm px-3.5 py-2 text-sm [overflow-wrap:anywhere] whitespace-pre-wrap shadow-sm">
                     <p dir="auto">{item.text}</p>
-                    <Time value={item.time} ticks />
+                    <Time value={item.time} ticks={item.read === false ? "delivered" : "read"} />
                   </div>
                 </div>
               );

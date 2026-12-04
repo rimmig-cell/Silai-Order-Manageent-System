@@ -32,7 +32,7 @@ export function DecisionForm({
 
       {isExpired ? (
         <p role="note" className="text-muted-foreground text-sm">
-          This quotation has expired, so it can no longer be approved. You can still reject it.
+          This deal has expired, so it can no longer be approved. You can still reject it.
         </p>
       ) : null}
       {message ? (
