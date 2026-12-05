@@ -1,3 +1,4 @@
+import { Pencil } from "lucide-react";
 import Link from "next/link";
 
 import { EmptyState } from "@/components/ui/empty-state";
@@ -38,61 +39,72 @@ export function AdminProductsTable({ products }: { products: Product[] }) {
     );
 
   return (
-    <Table>
+    // Compact enough that the Edit button stays on screen; the actions column also stays put if a
+    // narrow window has to scroll.
+    <Table className="[&_td]:px-3 [&_th]:px-3">
       <TableHeader>
         <TableRow>
-          <TableHead scope="col">SKU</TableHead>
           <TableHead scope="col">Product</TableHead>
           <TableHead scope="col">Category</TableHead>
           <TableHead scope="col">Unit</TableHead>
           <TableHead scope="col">Cost</TableHead>
           <TableHead scope="col">Selling</TableHead>
           <TableHead scope="col">Status</TableHead>
-          <TableHead scope="col">
-            <span className="sr-only">Actions</span>
+          <TableHead scope="col" className="bg-secondary sticky right-0 text-right">
+            Actions
           </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
-        {products.map((product) => (
-          <TableRow key={product.id} className={cn(!product.isActive && "opacity-60")}>
-            <TableCell className="font-mono text-xs">{product.sku}</TableCell>
-            <TableCell className="font-medium">{product.name}</TableCell>
-            <TableCell>
-              <Pill tone={product.category === "seed" ? "gold" : "lime"}>
-                {PRODUCT_CATEGORY_LABELS[product.category]}
-              </Pill>
-            </TableCell>
-            <TableCell>{product.unit}</TableCell>
-            <TableCell>{formatAED(product.costFils)}</TableCell>
-            <TableCell>
-              <SellingPrices product={product} />
-            </TableCell>
-            <TableCell>
-              <Pill tone={product.isActive ? "green" : "slate"}>
-                {product.isActive ? "Active" : "Inactive"}
-              </Pill>
-            </TableCell>
-            <TableCell>
-              <div className="flex justify-end gap-2">
+        {products.map((product) => {
+          const faded = cn(!product.isActive && "opacity-60");
+          return (
+            <TableRow key={product.id}>
+              <TableCell className={cn("whitespace-normal", faded)}>
                 <Link
                   href={`/admin/products/${product.id}`}
-                  className={buttonVariants({ variant: "outline", size: "sm" })}
+                  className="text-primary font-medium underline-offset-4 hover:underline"
                 >
-                  Edit<span className="sr-only"> {product.name}</span>
+                  {product.name}
                 </Link>
-                <form action={setProductActiveAction}>
-                  <input type="hidden" name="id" value={product.id} />
-                  <input type="hidden" name="active" value={String(!product.isActive)} />
-                  <Button type="submit" variant="ghost" size="sm">
-                    {product.isActive ? "Deactivate" : "Activate"}
-                    <span className="sr-only"> {product.name}</span>
-                  </Button>
-                </form>
-              </div>
-            </TableCell>
-          </TableRow>
-        ))}
+                <span className="text-muted-foreground block font-mono text-xs">{product.sku}</span>
+              </TableCell>
+              <TableCell className={faded}>
+                <Pill tone={product.category === "seed" ? "gold" : "lime"}>
+                  {PRODUCT_CATEGORY_LABELS[product.category]}
+                </Pill>
+              </TableCell>
+              <TableCell className={cn("whitespace-normal", faded)}>{product.unit}</TableCell>
+              <TableCell className={faded}>{formatAED(product.costFils)}</TableCell>
+              <TableCell className={faded}>
+                <SellingPrices product={product} />
+              </TableCell>
+              <TableCell className={faded}>
+                <Pill tone={product.isActive ? "green" : "slate"}>
+                  {product.isActive ? "Active" : "Inactive"}
+                </Pill>
+              </TableCell>
+              <TableCell className="bg-card sticky right-0">
+                <div className="flex justify-end gap-1.5">
+                  <Link
+                    href={`/admin/products/${product.id}`}
+                    className={buttonVariants({ size: "sm" })}
+                  >
+                    <Pencil aria-hidden /> Edit<span className="sr-only"> {product.name}</span>
+                  </Link>
+                  <form action={setProductActiveAction}>
+                    <input type="hidden" name="id" value={product.id} />
+                    <input type="hidden" name="active" value={String(!product.isActive)} />
+                    <Button type="submit" variant="ghost" size="sm">
+                      {product.isActive ? "Deactivate" : "Activate"}
+                      <span className="sr-only"> {product.name}</span>
+                    </Button>
+                  </form>
+                </div>
+              </TableCell>
+            </TableRow>
+          );
+        })}
       </TableBody>
     </Table>
   );

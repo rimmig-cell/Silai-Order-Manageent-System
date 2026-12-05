@@ -24,7 +24,7 @@ async function ProductsList({ searchParams }: { searchParams: Promise<SearchPara
 
 export default function AdminProductsPage(props: PageProps<"/admin/products">) {
   return (
-    <>
+    <div data-wide>
       <PageHeader
         title="Products & pricing"
         description="Seeds and seedlings with cost and selling prices (AED)."
@@ -37,6 +37,6 @@ export default function AdminProductsPage(props: PageProps<"/admin/products">) {
       <Suspense fallback={<p className="text-muted-foreground text-sm">Loading products…</p>}>
         <ProductsList searchParams={props.searchParams} />
       </Suspense>
-    </>
+    </div>
   );
 }
