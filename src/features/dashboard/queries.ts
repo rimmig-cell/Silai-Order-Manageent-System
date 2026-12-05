@@ -1,5 +1,6 @@
 import "server-only";
 
+import { inTeam, orderInTeam } from "@/server/auth/team";
 import { connection } from "next/server";
 
 import { requireRole } from "@/server/auth/session";
@@ -66,7 +67,7 @@ export async function getUserStats() {
 }
 
 export async function getManagerStats() {
-  await requireRole("manager");
+  const manager = await requireRole("manager");
   await connection();
   const result = await query<{
     pending: string;
@@ -75,14 +76,19 @@ export async function getManagerStats() {
     pending_value: string | null;
     ready_for_order: string;
     orders_pending: string;
-  }>(`SELECT
+  }>(
+    `SELECT
         count(*) FILTER (WHERE status = 'submitted') AS pending,
         count(*) FILTER (WHERE status = 'approved') AS approved,
         count(*) FILTER (WHERE status = 'rejected') AS rejected,
         sum(total_fils) FILTER (WHERE status = 'submitted') AS pending_value,
         count(*) FILTER (WHERE sales_order_eligible) AS ready_for_order,
-        (SELECT count(*) FROM sales_orders WHERE status = 'pending_approval') AS orders_pending
-       FROM quotations`);
+        (SELECT count(*) FROM sales_orders so
+          WHERE so.status = 'pending_approval' AND ${orderInTeam("so.id", 1)}) AS orders_pending
+       FROM quotations q
+      WHERE ${inTeam("q.created_by", 1)}`,
+    [manager.id],
+  );
   const row = result.rows[0];
   return {
     pending: n(row?.pending),

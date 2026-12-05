@@ -2,6 +2,7 @@ import "server-only";
 
 import { connection } from "next/server";
 
+import { userIdSchema, type StaffRole } from "@/features/users/schemas";
 import type { Paged } from "@/lib/pagination";
 import { requireRole } from "@/server/auth/session";
 import { query } from "@/server/db/client";
@@ -9,69 +10,95 @@ import { queryPage } from "@/server/db/paginate";
 
 export type Person = { id: string; name: string };
 
-export type SalesUser = {
+export type StaffUser = {
   id: string;
   name: string;
   email: string;
+  role: StaffRole;
   phone: string | null;
   jobTitle: string | null;
+  managerId: string | null;
   managerName: string | null;
   customers: number;
   deals: number;
   isActive: boolean;
 };
 
-/** Admin: one page of sales users with their manager and how much they hold. */
-export async function listSalesUsers(page: number): Promise<Paged<SalesUser>> {
-  await requireRole("admin");
-  await connection();
-  const { rows, info } = await queryPage<{
-    id: string;
-    name: string;
-    email: string;
-    phone: string | null;
-    job_title: string | null;
-    manager_name: string | null;
-    customers: string;
-    deals: string;
-    is_active: boolean;
-  }>(
-    `SELECT u.id, u.full_name AS name, u.email, s.phone, s.job_title, m.full_name AS manager_name,
-            (SELECT count(*) FROM customer_owners o WHERE o.user_id = u.id) AS customers,
-            (SELECT count(*) FROM quotations q WHERE q.created_by = u.id) AS deals,
-            u.is_active
-       FROM users u
-       LEFT JOIN staff_profiles s ON s.user_id = u.id
-       LEFT JOIN users m ON m.id = s.manager_id
-      WHERE u.role = 'user'
-      ORDER BY u.full_name, u.email`,
-    [],
-    page,
-  );
+type StaffRow = {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  phone: string | null;
+  job_title: string | null;
+  manager_id: string | null;
+  manager_name: string | null;
+  customers: string;
+  deals: string;
+  is_active: boolean;
+};
+
+// Password hashes are never selected.
+const STAFF_SELECT = `
+  SELECT u.id, u.full_name AS name, u.email, u.role, s.phone, s.job_title, s.manager_id,
+         m.full_name AS manager_name,
+         (SELECT count(*) FROM customer_owners o WHERE o.user_id = u.id) AS customers,
+         (SELECT count(*) FROM quotations q WHERE q.created_by = u.id) AS deals,
+         u.is_active
+    FROM users u
+    LEFT JOIN staff_profiles s ON s.user_id = u.id
+    LEFT JOIN users m ON m.id = s.manager_id
+   WHERE u.role IN ('user', 'manager')`;
+
+function toStaffUser(row: StaffRow): StaffUser {
   return {
-    items: rows.map((row) => ({
-      id: row.id,
-      name: row.name,
-      email: row.email,
-      phone: row.phone,
-      jobTitle: row.job_title,
-      managerName: row.manager_name,
-      customers: Number(row.customers),
-      deals: Number(row.deals),
-      isActive: row.is_active,
-    })),
-    info,
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    role: row.role === "manager" ? "manager" : "user",
+    phone: row.phone,
+    jobTitle: row.job_title,
+    managerId: row.manager_id,
+    managerName: row.manager_name,
+    customers: Number(row.customers),
+    deals: Number(row.deals),
+    isActive: row.is_active,
   };
 }
 
-/** Admin: the managers a user can report to. */
-export async function listManagers(): Promise<Person[]> {
+/** Admin: one page of managers and sales users, managers first. */
+export async function listStaffUsers(page: number): Promise<Paged<StaffUser>> {
   await requireRole("admin");
   await connection();
-  const result = await query<Person>(
-    "SELECT id, full_name AS name FROM users WHERE role = 'manager' AND is_active ORDER BY full_name",
+  const { rows, info } = await queryPage<StaffRow>(
+    `${STAFF_SELECT} ORDER BY (u.role = 'manager') DESC, u.full_name, u.email`,
+    [],
+    page,
   );
-  return result.rows;
+  return { items: rows.map(toStaffUser), info };
+}
+
+/** Admin: one manager or sales user, or null. */
+export async function getStaffUser(id: string): Promise<StaffUser | null> {
+  await requireRole("admin");
+  await connection();
+  if (!userIdSchema.safeParse(id).success) return null;
+  const result = await query<StaffRow>(`${STAFF_SELECT} AND u.id = $1`, [id]);
+  const row = result.rows[0];
+  return row ? toStaffUser(row) : null;
+}
+
+/** Admin: who people can report to — active managers, and active Admins. */
+export async function listSupervisors(): Promise<{ managers: Person[]; admins: Person[] }> {
+  await requireRole("admin");
+  await connection();
+  const result = await query<Person & { role: string }>(
+    `SELECT id, full_name AS name, role FROM users
+      WHERE role IN ('manager', 'admin') AND is_active ORDER BY full_name`,
+  );
+  const of = (role: string) =>
+    result.rows.filter((row) => row.role === role).map(({ id, name }) => ({ id, name }));
+  return { managers: of("manager"), admins: of("admin") };
 }
 
 /** Admin: the sales users a customer can belong to. */

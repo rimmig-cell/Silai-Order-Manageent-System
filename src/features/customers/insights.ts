@@ -166,7 +166,7 @@ export function customerActivity(deals: Deal[], orders: CustomerOrder[]): Activi
   };
 
   for (const deal of deals) {
-    add(`${deal.id}-created`, 0, deal.createdDate, `Deal ${deal.number} prepared`);
+    add(`${deal.id}-created`, 0, deal.createdDate, `Deal ${deal.number} created`);
     add(`${deal.id}-submitted`, 1, deal.submittedDate, `${deal.number} submitted for approval`);
     add(
       `${deal.id}-decided`,

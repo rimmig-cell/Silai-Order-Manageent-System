@@ -174,12 +174,21 @@ customer's Arabic chat is unchanged.
 confirmed payment: completed ones with who and when, the current one, and those remaining. A
 rejected, declined or expired deal shows where it stopped.
 
-**Users and hierarchy.** The Admin adds sales users under **Users → Add new user** (name, job title,
-email, phone, password) and chooses their manager (`staff_profiles`). Every customer belongs to one
-sales user (`customer_owners`, migration 018): a user sees only their own customers, leads, deals,
-chats, contacts and figures. A lead they qualify becomes their customer; the Admin chooses the
-**Sales user** when adding or editing a customer. The product catalogue is shared, and the Manager
-and Admin still see everything. Users cannot yet be edited, deactivated or have passwords reset.
+**Users and hierarchy.** Under **Users → Add new user** the Admin creates a **Sales user** (reports to
+a manager) or a **Manager** (reports to the Admin), with an **Active** box: only active people can
+sign in. Click a name to **Edit** them or **Change password**; deactivating, changing role or
+changing the password signs them out. Roles cannot change while work or team members would be left
+behind, and one manager must stay active. Every customer belongs to one sales user
+(`customer_owners`, migrations 018-019): a user sees only their own customers, leads, deals, chats,
+contacts and figures. A lead they qualify becomes their customer; the Admin chooses the **Sales
+user** when adding or editing a customer. The product catalogue is shared.
+
+**Manager teams.** A manager sees and decides only the deals, sales orders and payments of the
+sales users who report to them, including their totals, evidence files and receipts. Moving a user
+to another manager moves their work with them.
+
+**Admin deals.** **Deals** in the Admin menu lists every deal, drafts included. A deal shows who
+created it, their manager, the customer, deal details, commercials (no margin) and the full history.
 
 ## Tables and pagination
 

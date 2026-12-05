@@ -6,7 +6,8 @@ const NOT_FOUND = () => new Response("Not found", { status: 404 });
 
 /**
  * Downloads an uploaded evidence file.
- * Allowed: the customer who uploaded it and the Manager. Everyone else gets 404.
+ * Allowed: the customer who uploaded it and the Manager of the deal's sales user. Everyone else
+ * gets 404.
  */
 export async function GET(
   _request: Request,
@@ -27,7 +28,8 @@ export async function GET(
   if (!file) return NOT_FOUND();
 
   const allowed =
-    user.role === "manager" || (user.role === "customer" && user.customerId === file.customerId);
+    (user.role === "manager" && user.id === file.managerId) ||
+    (user.role === "customer" && user.customerId === file.customerId);
   if (!allowed) return NOT_FOUND();
 
   return new Response(new Uint8Array(file.data), {

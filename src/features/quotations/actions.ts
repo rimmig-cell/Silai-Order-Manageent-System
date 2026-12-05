@@ -1,5 +1,6 @@
 "use server";
 
+import { inTeam } from "@/server/auth/team";
 import { ownsCustomer } from "@/features/customers/ownership";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -182,14 +183,17 @@ export async function decideQuotationAction(
           SET status = $3, decided_by = $4, decided_at = now(), decision_comment = $5,
               updated_at = now()
         WHERE id = $1 AND status = 'submitted'
-          AND (NOT $2::boolean OR valid_until >= (now() AT TIME ZONE 'Asia/Dubai')::date)`,
+          AND (NOT $2::boolean OR valid_until >= (now() AT TIME ZONE 'Asia/Dubai')::date)
+          AND ${inTeam("quotations.created_by", 4)}`,
       [id, approving, approving ? "approved" : "rejected", manager.id, comment],
     );
 
     if (result.rowCount === 0) {
+      // Another manager's deal is reported exactly like one that does not exist.
       const current = await query<{ status: string }>(
-        "SELECT status FROM quotations WHERE id = $1 AND status <> 'draft'",
-        [id],
+        `SELECT status FROM quotations
+          WHERE id = $1 AND status <> 'draft' AND ${inTeam("quotations.created_by", 2)}`,
+        [id, manager.id],
       );
       const status = current.rows[0]?.status;
       if (!status) return { status: "error", message: "Deal not found." };

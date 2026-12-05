@@ -24,6 +24,7 @@ export const PORTAL_NAV: Record<Role, NavItem[]> = {
   admin: [
     { href: "/admin", label: "Overview", icon: "dashboard" },
     { href: "/admin/users", label: "Users", icon: "users" },
+    { href: "/admin/deals", label: "Deals", icon: "quotations" },
     { href: "/admin/products", label: "Products", icon: "products" },
     { href: "/admin/customers", label: "Customers", icon: "customers" },
     { href: "/admin/delivery", label: "Delivery", icon: "delivery" },

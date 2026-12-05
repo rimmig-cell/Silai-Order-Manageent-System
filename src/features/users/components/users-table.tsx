@@ -1,3 +1,6 @@
+import type { Route } from "next";
+import Link from "next/link";
+
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pill } from "@/components/ui/pill";
 import {
@@ -8,19 +11,20 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { SalesUser } from "@/features/users/queries";
+import type { StaffUser } from "@/features/users/queries";
+import { STAFF_ROLE_LABELS } from "@/features/users/schemas";
 
-export function UsersTable({ users }: { users: SalesUser[] }) {
+export function UsersTable({ users }: { users: StaffUser[] }) {
   if (users.length === 0) {
-    return <EmptyState title="No sales users yet" description="Add a user to get started." />;
+    return <EmptyState title="No users yet" description="Add a user to get started." />;
   }
   return (
     <Table>
       <TableHeader>
         <TableRow>
           <TableHead scope="col">Name</TableHead>
+          <TableHead scope="col">Role</TableHead>
           <TableHead scope="col">Email</TableHead>
-          <TableHead scope="col">Phone</TableHead>
           <TableHead scope="col">Manager</TableHead>
           <TableHead scope="col" className="text-right">
             Customers
@@ -35,13 +39,18 @@ export function UsersTable({ users }: { users: SalesUser[] }) {
         {users.map((user) => (
           <TableRow key={user.id}>
             <TableCell>
-              <span className="font-medium">{user.name}</span>
+              <Link
+                href={`/admin/users/${user.id}` as Route}
+                className="text-primary font-medium underline-offset-4 hover:underline"
+              >
+                {user.name}
+              </Link>
               {user.jobTitle ? (
                 <span className="text-muted-foreground block text-xs">{user.jobTitle}</span>
               ) : null}
             </TableCell>
+            <TableCell>{STAFF_ROLE_LABELS[user.role]}</TableCell>
             <TableCell>{user.email}</TableCell>
-            <TableCell>{user.phone ?? "—"}</TableCell>
             <TableCell>{user.managerName ?? "—"}</TableCell>
             <TableCell className="text-right">{user.customers}</TableCell>
             <TableCell className="text-right">{user.deals}</TableCell>

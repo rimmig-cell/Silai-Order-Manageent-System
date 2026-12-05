@@ -365,7 +365,14 @@ try {
   }
   console.log(`Seeded ${customersInserted} new demo customer(s).`);
 
-  // Role hierarchy: the sales user reports to the manager and looks after unassigned customers.
+  // Role hierarchy: the manager reports to the Admin.
+  await client.query(
+    `INSERT INTO staff_profiles (user_id, manager_id)
+     SELECT m.id, a.id FROM users m, users a
+      WHERE m.email = 'manager@demo.silal.example' AND a.email = 'admin@demo.silal.example'
+     ON CONFLICT (user_id) DO NOTHING`,
+  );
+  // The sales user reports to the manager and looks after unassigned customers.
   await client.query(
     `INSERT INTO staff_profiles (user_id, manager_id)
      SELECT u.id, m.id FROM users u, users m

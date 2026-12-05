@@ -50,7 +50,7 @@ export function DealsPanel({
     >
       {deals.length === 0 ? (
         <p className="text-muted-foreground text-sm">
-          You have not prepared a deal for this customer yet.
+          You have not created a deal for this customer yet.
         </p>
       ) : (
         <Table>

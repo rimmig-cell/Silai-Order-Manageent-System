@@ -156,7 +156,7 @@ export function QuotationSummary({
           <dd>{quotation.deliveryMethodName}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">Prepared by</dt>
+          <dt className="text-muted-foreground">Created by</dt>
           <dd>{quotation.createdByName}</dd>
         </div>
         {quotation.notes ? (

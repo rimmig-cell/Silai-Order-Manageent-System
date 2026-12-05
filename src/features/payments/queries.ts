@@ -1,3 +1,4 @@
+import { orderInTeam } from "@/server/auth/team";
 import type { Paged } from "@/lib/pagination";
 import { queryPage } from "@/server/db/paginate";
 import "server-only";
@@ -91,12 +92,14 @@ export async function listPaymentsForCustomerOrder(orderId: string): Promise<Pay
 
 /** Manager: payment attempts for an order (read-only). */
 export async function listPaymentsForOrderAsManager(orderId: string): Promise<PaymentListItem[]> {
-  await requireRole("manager");
+  const manager = await requireRole("manager");
   await connection();
   if (!orderIdSchema.safeParse(orderId).success) return [];
   const result = await query<ListRow>(
-    `SELECT ${LIST_SELECT} ${LIST_FROM} WHERE p.sales_order_id = $1 ORDER BY p.submitted_at DESC`,
-    [orderId],
+    `SELECT ${LIST_SELECT} ${LIST_FROM}
+      WHERE p.sales_order_id = $1 AND ${orderInTeam("p.sales_order_id", 2)}
+      ORDER BY p.submitted_at DESC`,
+    [orderId, manager.id],
   );
   return result.rows.map(toListItem);
 }
@@ -106,15 +109,15 @@ export async function listPaymentsForReview(
   group: "pending" | "history",
   page: number,
 ): Promise<Paged<PaymentListItem>> {
-  await requireRole("manager");
+  const manager = await requireRole("manager");
   await connection();
   const { rows, info } = await queryPage<ListRow>(
     `SELECT ${LIST_SELECT} ${LIST_FROM}
-      WHERE (p.status = 'pending_verification') = $1
+      WHERE (p.status = 'pending_verification') = $1 AND ${orderInTeam("p.sales_order_id", 2)}
       ORDER BY CASE WHEN p.status = 'pending_verification' THEN p.submitted_at END ASC,
                p.submitted_at DESC,
                p.number DESC`,
-    [group === "pending"],
+    [group === "pending", manager.id],
     page,
   );
   return { items: rows.map(toListItem), info };
@@ -122,7 +125,7 @@ export async function listPaymentsForReview(
 
 /** Manager: one payment with its evidence files (null for unknown ids). */
 export async function getPaymentForReview(id: string): Promise<PaymentDetail | null> {
-  await requireRole("manager");
+  const manager = await requireRole("manager");
   await connection();
   if (!paymentIdSchema.safeParse(id).success) return null;
 
@@ -134,8 +137,8 @@ export async function getPaymentForReview(id: string): Promise<PaymentDetail | n
        ${LIST_FROM}
        JOIN users us ON us.id = p.submitted_by
        LEFT JOIN users uv ON uv.id = p.verified_by
-      WHERE p.id = $1`,
-    [id],
+      WHERE p.id = $1 AND ${orderInTeam("p.sales_order_id", 2)}`,
+    [id, manager.id],
   );
   const row = result.rows[0];
   if (!row) return null;
@@ -165,7 +168,7 @@ export async function getPaymentForReview(id: string): Promise<PaymentDetail | n
 }
 
 export async function getPaymentStats() {
-  await requireRole("manager");
+  const manager = await requireRole("manager");
   await connection();
   const result = await query<{
     pending: string;
@@ -173,13 +176,17 @@ export async function getPaymentStats() {
     verified: string;
     verified_value: string | null;
     problems: string;
-  }>(`SELECT
+  }>(
+    `SELECT
         count(*) FILTER (WHERE status = 'pending_verification') AS pending,
         sum(amount_fils) FILTER (WHERE status = 'pending_verification') AS pending_value,
         count(*) FILTER (WHERE status = 'verified') AS verified,
         sum(amount_fils) FILTER (WHERE status = 'verified') AS verified_value,
         count(*) FILTER (WHERE status IN ('rejected', 'failed')) AS problems
-       FROM payments`);
+       FROM payments p
+      WHERE ${orderInTeam("p.sales_order_id", 1)}`,
+    [manager.id],
+  );
   const row = result.rows[0];
   return {
     pending: Number(row?.pending ?? 0),

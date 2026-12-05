@@ -1,5 +1,6 @@
 "use server";
 
+import { orderInTeam } from "@/server/auth/team";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -20,7 +21,7 @@ import { todayInDubai } from "@/lib/date";
 import { checkEvidence, safeEvidenceName } from "@/lib/uploads";
 import { fieldErrorsFromIssues } from "@/lib/zod";
 import { requireRole } from "@/server/auth/session";
-import { withTransaction } from "@/server/db/client";
+import { query, withTransaction } from "@/server/db/client";
 import { isUniqueViolation } from "@/server/db/errors";
 import { addOrderEvent } from "@/server/orders/create-sales-order";
 import type { ActionState } from "@/types/action-state";
@@ -299,6 +300,7 @@ export async function reviewPaymentAction(
                 receipt_number = CASE WHEN $2 = 'verified' THEN ${RECEIPT_NUMBER_SQL} END,
                 updated_at = now()
           WHERE id = $1 AND status = 'pending_verification'
+            AND ${orderInTeam("payments.sales_order_id", 3)}
           RETURNING sales_order_id, number`,
         [paymentId, verifying ? "verified" : "rejected", reviewer.id, comment],
       );
@@ -324,7 +326,16 @@ export async function reviewPaymentAction(
       return row.sales_order_id;
     });
 
-    if (!outcome) return { status: "error", message: "This payment has already been reviewed." };
+    if (!outcome) {
+      const mine = await query(
+        `SELECT 1 FROM payments WHERE id = $1 AND ${orderInTeam("payments.sales_order_id", 2)}`,
+        [paymentId, reviewer.id],
+      );
+      const message = mine.rowCount
+        ? "This payment has already been reviewed."
+        : "Payment not found.";
+      return { status: "error", message };
+    }
     revalidateOrder(outcome);
   } catch (error) {
     console.error("reviewPayment failed:", error instanceof Error ? error.message : error);

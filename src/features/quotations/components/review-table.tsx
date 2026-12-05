@@ -14,7 +14,7 @@ import type { QuotationListItem } from "@/features/quotations/types";
 import { formatDate } from "@/lib/date";
 import { formatAED } from "@/lib/money";
 
-/** Manager list: shows who prepared each quotation and links to the review screen. */
+/** Manager list: shows who created each quotation and links to the review screen. */
 export function ReviewTable({
   quotations,
   empty,
@@ -32,7 +32,7 @@ export function ReviewTable({
         <TableRow>
           <TableHead scope="col">Number</TableHead>
           <TableHead scope="col">Customer</TableHead>
-          <TableHead scope="col">Prepared by</TableHead>
+          <TableHead scope="col">Created by</TableHead>
           <TableHead scope="col">Valid until</TableHead>
           <TableHead scope="col" className="text-right">
             Total (incl. VAT)

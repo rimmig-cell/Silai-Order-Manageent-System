@@ -55,6 +55,18 @@ type Row = {
 export async function getMyDealContext(id: string): Promise<DealContext | null> {
   const user = await requireRole("user");
   await connection();
+  return loadContext(id, user.id);
+}
+
+/** Admin: the same for any quotation. */
+export async function getDealContextForAdmin(id: string): Promise<DealContext | null> {
+  await requireRole("admin");
+  await connection();
+  return loadContext(id, null);
+}
+
+/** `ownerId` limits the lookup to one sales user's quotation; null is for the Admin. */
+async function loadContext(id: string, ownerId: string | null): Promise<DealContext | null> {
   if (!quotationIdSchema.safeParse(id).success) return null;
 
   const result = await query<Row>(
@@ -75,7 +87,7 @@ export async function getMyDealContext(id: string): Promise<DealContext | null> 
                 (SELECT max(created_at) FROM lead_events
                   WHERE lead_id = leads.id AND to_status = 'qualified') AS qualified_at
            FROM leads
-          WHERE customer_id = q.customer_id AND created_by = $2
+          WHERE customer_id = q.customer_id AND created_by = q.created_by
             AND NOT EXISTS (SELECT 1 FROM quotations earlier
                              WHERE earlier.customer_id = q.customer_id
                                AND earlier.created_at < q.created_at)
@@ -85,8 +97,8 @@ export async function getMyDealContext(id: string): Promise<DealContext | null> 
          SELECT verified_at, receipt_number FROM payments
           WHERE sales_order_id = so.id AND status = 'verified' LIMIT 1
        ) p ON true
-      WHERE q.id = $1 AND q.created_by = $2`,
-    [id, user.id],
+      WHERE q.id = $1 AND ($2::uuid IS NULL OR q.created_by = $2)`,
+    [id, ownerId],
   );
   const row = result.rows[0];
   if (!row) return null;
@@ -109,6 +121,8 @@ export async function getMyDealContext(id: string): Promise<DealContext | null> 
     now: row.now,
   };
 }
+
+type LeadTimes = Pick<DealTimes, "leadCreatedAt" | "leadQualifiedAt">;
 
 type FactsRow = {
   status: string;
@@ -138,12 +152,24 @@ type FactsRow = {
  * User: who did each step of one of their own deals, and when. Comments, cost and margin are
  * never selected.
  */
-export async function getMyDealFacts(
-  id: string,
-  lead: Pick<DealTimes, "leadCreatedAt" | "leadQualifiedAt">,
-): Promise<DealFacts | null> {
+export async function getMyDealFacts(id: string, lead: LeadTimes): Promise<DealFacts | null> {
   const user = await requireRole("user");
   await connection();
+  return loadFacts(id, lead, user.id);
+}
+
+/** Admin: the same for any quotation. */
+export async function getDealFactsForAdmin(id: string, lead: LeadTimes): Promise<DealFacts | null> {
+  await requireRole("admin");
+  await connection();
+  return loadFacts(id, lead, null);
+}
+
+async function loadFacts(
+  id: string,
+  lead: LeadTimes,
+  ownerId: string | null,
+): Promise<DealFacts | null> {
   if (!quotationIdSchema.safeParse(id).success) return null;
 
   const result = await query<FactsRow>(
@@ -173,8 +199,8 @@ export async function getMyDealFacts(
            FROM payments WHERE sales_order_id = so.id ORDER BY submitted_at DESC LIMIT 1
        ) p ON true
        LEFT JOIN users verifier ON verifier.id = p.verified_by
-      WHERE q.id = $1 AND q.created_by = $2`,
-    [id, user.id],
+      WHERE q.id = $1 AND ($2::uuid IS NULL OR q.created_by = $2)`,
+    [id, ownerId],
   );
   const row = result.rows[0];
   if (!row) return null;

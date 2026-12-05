@@ -1,5 +1,6 @@
 "use server";
 
+import { orderInTeam } from "@/server/auth/team";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -39,6 +40,7 @@ export async function decideOrderAction(
             SET status = $2, decided_by = $3, decided_at = now(), decision_comment = $4,
                 updated_at = now()
           WHERE id = $1 AND status = 'pending_approval'
+            AND ${orderInTeam("sales_orders.id", 3)}
           RETURNING id`,
         [id, approving ? "approved" : "rejected", manager.id, comment],
       );
@@ -55,8 +57,9 @@ export async function decideOrderAction(
 
     if (!done) {
       const current = await query<{ status: string }>(
-        "SELECT status FROM sales_orders WHERE id = $1 AND status <> 'draft'",
-        [id],
+        `SELECT status FROM sales_orders
+          WHERE id = $1 AND status <> 'draft' AND ${orderInTeam("sales_orders.id", 2)}`,
+        [id, manager.id],
       );
       return {
         status: "error",

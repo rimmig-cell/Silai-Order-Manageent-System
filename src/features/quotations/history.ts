@@ -91,10 +91,10 @@ function definitions(facts: DealFacts): Definition[] {
     },
     {
       key: "prepared",
-      title: "Deal prepared",
+      title: "Deal created",
       done: true,
       at: facts.createdAt,
-      result: `Prepared by ${facts.createdBy}`,
+      result: `Created by ${facts.createdBy}`,
       waiting: "",
     },
     {
@@ -103,7 +103,7 @@ function definitions(facts: DealFacts): Definition[] {
       done: submitted,
       at: facts.submittedAt,
       result: "Sent to the manager",
-      waiting: "Waiting for you to submit the draft",
+      waiting: "Waiting for the draft to be submitted",
       problem: facts.validityPassed ? failed("Expired before it was submitted") : null,
     },
     {

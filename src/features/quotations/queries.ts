@@ -1,3 +1,4 @@
+import { inTeam } from "@/server/auth/team";
 import type { Paged } from "@/lib/pagination";
 import { queryPage } from "@/server/db/paginate";
 import "server-only";
@@ -232,6 +233,25 @@ const dubaiDate = (column: string) => `to_char(${column} AT TIME ZONE 'Asia/Duba
 export async function getMyQuotationProgress(id: string): Promise<QuotationProgress | null> {
   const user = await requireRole("user");
   await connection();
+  return loadProgress(id, user.id);
+}
+
+/** Admin: any quotation in full, drafts included. */
+export async function getDealForAdmin(id: string): Promise<QuotationDetail | null> {
+  await requireRole("admin");
+  await connection();
+  return loadDetail(id, "true", []);
+}
+
+/** Admin: where any quotation is on its journey. */
+export async function getDealProgressForAdmin(id: string): Promise<QuotationProgress | null> {
+  await requireRole("admin");
+  await connection();
+  return loadProgress(id, null);
+}
+
+/** `ownerId` limits the lookup to one sales user's quotation; null is for the Admin. */
+async function loadProgress(id: string, ownerId: string | null): Promise<QuotationProgress | null> {
   if (!quotationIdSchema.safeParse(id).success) return null;
 
   const result = await query<ProgressRow>(
@@ -253,8 +273,8 @@ export async function getMyQuotationProgress(id: string): Promise<QuotationProgr
          SELECT status, submitted_at, verified_at FROM payments
           WHERE sales_order_id = so.id ORDER BY submitted_at DESC LIMIT 1
        ) p ON true
-      WHERE q.id = $1 AND q.created_by = $2`,
-    [id, user.id],
+      WHERE q.id = $1 AND ($2::uuid IS NULL OR q.created_by = $2)`,
+    [id, ownerId],
   );
   const row = result.rows[0];
   if (!row) return null;
@@ -289,38 +309,41 @@ export async function getMyQuotationProgress(id: string): Promise<QuotationProgr
   });
 }
 
-/** Manager: one page of quotations awaiting review or decided (never drafts), newest first. */
+/** Manager: one page of their team's quotations awaiting review or decided (never drafts). */
 export async function listQuotationsForReview(
   group: "pending" | "decided",
   page: number,
 ): Promise<Paged<QuotationListItem>> {
-  await requireRole("manager");
+  const manager = await requireRole("manager");
   await connection();
   const { rows, info } = await queryPage<ListRow>(
     `SELECT ${LIST_SELECT} ${LIST_FROM}
       WHERE q.status <> 'draft' AND (q.status = 'submitted') = $1
+        AND ${inTeam("q.created_by", 2)}
       ORDER BY CASE WHEN q.status = 'submitted' THEN q.submitted_at END DESC,
                q.decided_at DESC NULLS LAST,
                q.number DESC`,
-    [group === "pending"],
+    [group === "pending", manager.id],
     page,
   );
   return { items: rows.map(toListItem), info };
 }
 
-/** Manager: one submitted/decided quotation (null for drafts, unknown or malformed ids). */
+/** Manager: one submitted/decided quotation of their team (null otherwise). */
 export async function getQuotationForReview(id: string): Promise<QuotationDetail | null> {
-  await requireRole("manager");
+  const manager = await requireRole("manager");
   await connection();
-  return loadDetail(id, "q.status <> 'draft'", []);
+  return loadDetail(id, `q.status <> 'draft' AND ${inTeam("q.created_by", 2)}`, [manager.id]);
 }
 
-/** Manager: how many quotations are waiting for a decision. */
+/** Manager: how many of their team's quotations are waiting for a decision. */
 export async function countPendingQuotations(): Promise<number> {
-  await requireRole("manager");
+  const manager = await requireRole("manager");
   await connection();
   const result = await query<{ n: string }>(
-    "SELECT count(*) AS n FROM quotations WHERE status = 'submitted'",
+    `SELECT count(*) AS n FROM quotations q
+      WHERE q.status = 'submitted' AND ${inTeam("q.created_by", 1)}`,
+    [manager.id],
   );
   return Number(result.rows[0]?.n ?? 0);
 }

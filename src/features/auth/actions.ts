@@ -30,8 +30,12 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
   try {
     const user = await findUserForLogin(email);
     const passwordOk = verifyPassword(password, user?.password_hash ?? DUMMY_HASH);
-    if (!user || !user.is_active || !passwordOk) {
+    if (!user || !passwordOk) {
       return { status: "error", message: "Invalid email or password." };
+    }
+    // Said only to someone who knows the password, so it reveals nothing to anyone else.
+    if (!user.is_active) {
+      return { status: "error", message: "This account is inactive. Contact your administrator." };
     }
     if (user.role !== portal) {
       return {
